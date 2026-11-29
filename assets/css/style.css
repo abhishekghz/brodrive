@@ -245,6 +245,7 @@ td small{color:var(--muted);display:block}
 .site-footer ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
 .site-footer a{text-decoration:none}.site-footer a:hover{color:#fff}
 .ft-brand p{max-width:26em}
+.ft-social{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.ft-social a{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink-line);border-radius:999px;padding:7px 14px;color:#D7DBE3}.ft-social a:hover{border-color:var(--amber,#FFB703)}.ft-social svg{width:18px;height:18px}
 .ft-bottom{border-top:1px solid var(--ink-line);margin-top:36px;padding-top:20px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:.84rem}
 
 /* Mobile action bar */

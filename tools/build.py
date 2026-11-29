@@ -562,8 +562,8 @@ PAGES = []
 # --------------------------------------------------------------------------------------
 CITIES = [
     dict(slug="cab-service-chandigarh", short="Chandigarh", name="Chandigarh", self_drive=True,
-         title="Cab Service in Chandigarh | Taxi & Self Drive Car Rental – BroDrive",
-         desc=f"Book a cab in Chandigarh for local trips, airport drops & outstation travel. Sedan from ₹{CAB['sedan']['km']}/km, local 8 hrs from {inr(CAB['hatch']['local']['8h'])}. Self drive cars from {inr(SELF['hatch']['day'])}/day. 24×7 on WhatsApp.",
+         title="Cab Service in Chandigarh | Taxi & Self Drive – BroDrive",
+         desc=f"Book a cab in Chandigarh for city rides, airport drops & outstation trips. Sedan ₹{CAB['sedan']['km']}/km, local 8 hrs {inr(CAB['hatch']['local']['8h'])}. Self drive from {inr(SELF['hatch']['day'])}/day. 24×7.",
          h1="Cab Service in Chandigarh",
          intro=["Need a taxi from Sector 17 to the airport at 5 AM, a full-day car for a wedding in Sector 35, or a weekend drive up to Shimla? BroDrive is a Chandigarh cab service built around clear per-km fares and drivers who actually know the city's roundabouts.",
                 "Book a cab with driver for one-way drops, round trips and hourly local use, or grab a self-drive car with doorstep delivery anywhere in Chandigarh. Every car is checked, cleaned and GPS-tracked before your ride."],
@@ -574,8 +574,8 @@ CITIES = [
                ("Can I get a self-drive car in Chandigarh?", f"Yes. Self-drive cars start at {inr(SELF['hatch']['day'])} per 24 hours with {RULES['selfKmPerDay']} free km a day. We deliver anywhere in Chandigarh."),
                ("Do you provide cabs late at night?", f"Yes, BroDrive runs 24×7. A night charge of {inr(RULES['nightCharge'])} applies when the driver is on duty between 10 PM and 6 AM.")]),
     dict(slug="cab-service-panchkula", short="Panchkula", name="Panchkula", self_drive=False,
-         title="Cab Service in Panchkula | Taxi, Outstation & Local Cabs – BroDrive",
-         desc=f"Reliable taxi service in Panchkula, Pinjore & Kalka. One way & round trip cabs from ₹{CAB['hatch']['km']}/km, Mansa Devi and Morni Hills trips, airport drops. Book 24×7 on WhatsApp.",
+         title="Cab Service in Panchkula | Local & Outstation Taxi – BroDrive",
+         desc=f"Taxi service in Panchkula, Pinjore & Kalka. One way & round trip cabs from ₹{CAB['hatch']['km']}/km, Mansa Devi & Morni Hills trips, airport drops. Book 24×7.",
          h1="Cab Service in Panchkula",
          intro=["From Mansa Devi darshan at dawn to a late-night drop at Chandigarh Airport, BroDrive covers every corner of Panchkula — Sector 5's market, the MDC, Sector 20 and out to Pinjore and Kalka.",
                 "Panchkula sits right on the Kalka–Shimla highway, so it is the perfect start for hill trips. Book a one-way cab to Shimla or Kasauli, or a round trip to Morni Hills with the driver waiting while you explore. Self-drive cars are available for pickup in neighbouring Chandigarh."],
@@ -586,7 +586,7 @@ CITIES = [
                ("Can I hire a taxi for Mansa Devi and Morni Hills?", f"Yes – book a local 8 hrs / 80 km package from {inr(CAB['hatch']['local']['8h'])}. The driver waits while you visit."),
                ("Is self-drive available in Panchkula?", "Self-drive cars are picked up and returned in Chandigarh (doorstep delivery inside Chandigarh). Panchkula is a short 15-minute ride away.")]),
     dict(slug="cab-service-mohali", short="Mohali", name="Mohali", self_drive=False,
-         title="Cab Service in Mohali | Airport Taxi & Outstation Cabs – BroDrive",
+         title="Cab Service in Mohali | Airport & Outstation Taxi – BroDrive",
          desc=f"Taxi service in Mohali, Kharar & Aerocity. Chandigarh Airport transfers from {inr(CAB['hatch']['transfer'])}, outstation cabs from ₹{CAB['hatch']['km']}/km, Innova & Tempo Traveller on hire. 24×7 booking.",
          h1="Cab Service in Mohali",
          intro=["Mohali is home to Chandigarh International Airport, IT City and the busiest new sectors of the tricity — which makes a dependable cab essential. BroDrive picks up from every phase, Aerocity, Sector 70-plus and out to Kharar and Landran.",
@@ -598,7 +598,7 @@ CITIES = [
                ("Can I book a Tempo Traveller in Mohali?", f"Yes – 12-seater Tempo Travellers are ₹{CAB['tempo']['km']}/km for outstation and {inr(CAB['tempo']['local']['8h'])} for a local 8 hrs / 80 km package."),
                ("Is self-drive available in Mohali?", "Self-drive cars are delivered and collected within Chandigarh, which borders Mohali.")]),
     dict(slug="cab-service-zirakpur", short="Zirakpur", name="Zirakpur", self_drive=False,
-         title="Cab Service in Zirakpur | Taxi to Delhi, Shimla & Airport – BroDrive",
+         title="Cab Service in Zirakpur | Taxi to Delhi & Shimla – BroDrive",
          desc=f"Book a taxi in Zirakpur, Dhakoli, Peer Muchalla & Dera Bassi. Zirakpur to Delhi cab from {inr(oneway(CAB['sedan'], 240))}, airport drops, hill trips. 24×7 cab service on WhatsApp.",
          h1="Cab Service in Zirakpur",
          intro=["Zirakpur is the gateway between the tricity, Delhi and the hills – the Ambala highway, the Shimla road and the airport road all meet here. BroDrive cabs pick up from VIP Road, Dhakoli, Peer Muchalla, Baltana and Dera Bassi.",
@@ -609,8 +609,8 @@ CITIES = [
                ("Do you pick up from Dera Bassi and Lalru?", "Yes, we pick up from Dera Bassi, Lalru, Banur and all of Zirakpur at standard rates."),
                ("Can I book a cab for a few hours in Zirakpur?", f"Yes – local packages start at {inr(CAB['hatch']['local']['4h'])} for 4 hrs / 40 km.")]),
     dict(slug="taxi-service-punjab", short="Punjab", name="Punjab", self_drive=False, state=True,
-         title="Taxi Service in Punjab | Outstation Cabs & Car Rental – BroDrive",
-         desc=f"Outstation taxi service across Punjab – Ludhiana, Amritsar, Jalandhar, Patiala, Bathinda & more. One way & round trip cabs from ₹{CAB['hatch']['km']}/km, Innova & Tempo Traveller. Book 24×7.",
+         title="Taxi Service in Punjab | Outstation Cabs – BroDrive",
+         desc=f"Outstation taxi across Punjab – Ludhiana, Amritsar, Jalandhar, Patiala, Bathinda. One way & round trip cabs from ₹{CAB['hatch']['km']}/km, Innova & Tempo Traveller.",
          h1="Taxi Service in Punjab",
          intro=["BroDrive runs outstation cabs to and from every major city in Punjab. Visit the Golden Temple in Amritsar, attend a wedding in Ludhiana, do a gurudwara yatra to Anandpur Sahib and Fatehgarh Sahib, or simply get a one-way drop to the airport.",
                 "Our drivers know Punjab's highways and dhabas, and every fare is per-km with no surprises: one-way drops are billed on distance travelled, round trips on a fair daily minimum."],
@@ -621,7 +621,7 @@ CITIES = [
                ("Do you charge Punjab state tax?", "Travel within Punjab and Chandigarh has no extra state permit. For other states, the state entry tax is extra at actuals.")]),
     dict(slug="taxi-service-haryana", short="Haryana", name="Haryana", self_drive=False, state=True,
          title="Taxi Service in Haryana | One Way & Outstation Cabs – BroDrive",
-         desc=f"Outstation cab service across Haryana – Panchkula, Ambala, Kurukshetra, Karnal, Panipat, Hisar, Gurugram. One way taxi from ₹{CAB['hatch']['km']}/km. Sedan, SUV, Innova Crysta, Tempo Traveller.",
+         desc=f"Outstation cabs across Haryana – Panchkula, Ambala, Kurukshetra, Karnal, Panipat, Hisar, Gurugram. One way taxi from ₹{CAB['hatch']['km']}/km. Book 24×7.",
          h1="Taxi Service in Haryana",
          intro=["Driving down the GT Road through Ambala, Kurukshetra, Karnal and Panipat? BroDrive's one-way and round trip cabs cover Haryana end to end – from Panchkula and Pinjore in the north to Gurugram, Hisar and Rohtak.",
                 "Book a single sedan for a business meeting in Gurugram, an Innova Crysta for a family trip to Kurukshetra's Brahma Sarovar, or a Tempo Traveller for a baraat. One clear per-km fare, driver included."],
@@ -729,8 +729,8 @@ ROUTES += [
 # Keyword landing pages (each targets a common Google search)
 SERVICES = [
     dict(slug="local-taxi-chandigarh", tab="city", short="Local taxi / city ride",
-         title="Local Taxi in Chandigarh | Book a City Cab from ₹129 – BroDrive",
-         desc="Book a local taxi in Chandigarh, Mohali, Panchkula & Zirakpur. Point-to-point city rides with instant fare – set pickup and drop on the map. Ride now or schedule, 24×7.",
+         title="Local Taxi in Chandigarh | City Cab from ₹129 – BroDrive",
+         desc="Local taxi in Chandigarh, Mohali, Panchkula & Zirakpur. Point-to-point city rides with the fare shown upfront – pick on the map. Ride now or schedule, 24×7.",
          h1="Local Taxi &amp; City Rides in <em>Chandigarh</em>",
          lead="Need a cab within the tricity right now? Pick your pickup and drop on the map, see the fare instantly and book – no app download needed.",
          intro=["BroDrive City Ride works like the ride apps you know, but with a local team you can actually call. Choose pickup and drop anywhere in Chandigarh, Mohali, Panchkula or Zirakpur, see the fare before you book, and we confirm your driver by phone.",
@@ -743,7 +743,7 @@ SERVICES = [
                ("Do you charge extra at night?", f"A {RULES['cityNightPct']}% night charge applies between 10 PM and 6 AM.")]),
     dict(slug="airport-taxi-chandigarh", tab="cab", dest="Chandigarh Airport (IXC)", short="Chandigarh Airport taxi",
          title="Chandigarh Airport Taxi | Airport Cab from ₹549 – BroDrive",
-         desc=f"Chandigarh International Airport (IXC) taxi – pickup & drop from Chandigarh, Mohali, Panchkula, Zirakpur from {inr(CAB['hatch']['transfer'])}. Also Delhi Airport cabs. 24×7, flight tracking, fixed fares.",
+         desc=f"Chandigarh Airport (IXC) taxi – pickup & drop from Chandigarh, Mohali, Panchkula & Zirakpur from {inr(CAB['hatch']['transfer'])}. Delhi Airport cabs too. 24×7, fixed fares.",
          h1="Chandigarh <em>Airport Taxi</em>",
          lead="Fixed-fare airport pickups and drops for Chandigarh International Airport (IXC) – and one-way cabs to Delhi IGI – 24×7.",
          intro=["Flights at Chandigarh Airport start before 6 AM and land past midnight, so you need a cab that turns up on time. BroDrive airport transfers are flat-fare for the first 25 km, so a drop from anywhere in the tricity costs the same whether there's traffic or not.",
@@ -754,7 +754,7 @@ SERVICES = [
                ("Do you pick up from Chandigarh Airport at night?", f"Yes, 24×7. A night charge of {inr(RULES['nightCharge'])} applies between 10 PM and 6 AM."),
                ("How much is a cab from Chandigarh to Delhi Airport?", f"A one-way sedan to Delhi IGI Airport is about {inr(oneway(CAB['sedan'], 255))} including driver allowance; tolls extra.")]),
     dict(slug="car-on-rent-chandigarh", tab="cab", short="Car on rent",
-         title="Car on Rent in Chandigarh | With Driver or Self Drive – BroDrive",
+         title="Car on Rent in Chandigarh | Driver or Self Drive – BroDrive",
          desc=f"Car on rent in Chandigarh with driver from ₹{CHEAP_CAB['km']}/km or self drive from {inr(CHEAP_SELF['day'])}/day. Hatchback, sedan, SUV, Innova Crysta, Thar, Tempo Traveller. Book online 24×7.",
          h1="Car on Rent in <em>Chandigarh</em>",
          lead="Rent a car with a driver for local and outstation trips, or drive yourself – the whole fleet, one simple booking.",
@@ -767,7 +767,7 @@ SERVICES = [
                ("Do you rent cars for weddings?", "Yes – sedans, Innova Crysta and Tempo Travellers for baraat and guest movement. Book early for wedding season.")]),
     dict(slug="tempo-traveller-on-rent-chandigarh", tab="cab", cab_car="tempo", short="Tempo Traveller on rent",
          title="Tempo Traveller on Rent in Chandigarh | 12 Seater – BroDrive",
-         desc=f"Hire a 12-seater Tempo Traveller in Chandigarh for group trips, weddings & pilgrimages. ₹{CAB['tempo']['km']}/km outstation, local 8 hrs from {inr(CAB['tempo']['local']['8h'])}. Shimla, Manali, Haridwar, Katra.",
+         desc=f"Hire a 12-seater Tempo Traveller in Chandigarh for group trips, weddings & pilgrimages. ₹{CAB['tempo']['km']}/km outstation, local 8 hrs {inr(CAB['tempo']['local']['8h'])}.",
          h1="Tempo Traveller on Rent in <em>Chandigarh</em>",
          lead="Comfortable 12-seater Force Tempo Travellers with pushback seats and experienced drivers for family and group trips.",
          intro=["Travelling with a big family, a wedding party or a group of friends? One Tempo Traveller is cheaper and far more fun than three cars. Ours are AC, with pushback seats, a music system and a roof carrier for luggage.",
@@ -801,6 +801,43 @@ SERVICES = [
          faqs=[("What is the Thar rent per day in Chandigarh?", f"{inr(SELF['thar']['day'])} per 24 hours with {RULES['selfKmPerDay']} free km, or {inr(SELF['thar']['half'])} for 12 hours. Fuel is not included."),
                ("Can I take the Thar to Manali or Spiti?", "Yes – tell us your route at booking. Permits, tolls and state taxes are paid by you."),
                ("What documents do I need?", f"Original driving licence (1+ year old), Aadhaar and one more ID. Minimum age {SELF['thar']['age']}.")]),
+    dict(slug="bike-on-rent-chandigarh", tab="self", self_car="commuter", short="Bike on rent", cards="bike", trips=False,
+         title=f"Bike on Rent in Chandigarh | From {inr(CHEAP_BIKE['day'])}/day – BroDrive",
+         desc=f"Rent a bike or scooty in Chandigarh from {inr(CHEAP_BIKE['day'])}/day – Splendor, Activa, Royal Enfield, Himalayan. {RULES['bikeKmPerDay']} km/day free, 12-hr plans. Book online.",
+         h1="Bike on Rent in <em>Chandigarh</em>",
+         lead="Splendor for the daily run, a Royal Enfield for the hills – rent a self-drive bike by the day or for 12 hours. Pickup in Chandigarh.",
+         intro=["Need a bike for a few days in the city, or want to ride up to Kasauli or Morni Hills for the weekend? Pick a commuter bike, a scooty, a Royal Enfield or a touring bike, see your price instantly and book in a minute.",
+                "Pickup and return are in Chandigarh, and doorstep delivery inside the city is available. Bring your original two-wheeler driving licence and Aadhaar; a refundable deposit is collected at pickup."],
+         points=[f"Bikes from {inr(CHEAP_BIKE['day'])} per 24 hrs", f"12-hr plans from {inr(CHEAP_BIKE['half'])}", f"{RULES['bikeKmPerDay']} km free every day", "Scooty, Splendor, Royal Enfield, Himalayan", f"Refundable deposit from {inr(CHEAP_BIKE['dep'])}", "Pickup & return in Chandigarh"],
+         faqs=[("What is the bike rent per day in Chandigarh?", f"Bikes and scooties start at {inr(CHEAP_BIKE['day'])} per 24 hours, or {inr(CHEAP_BIKE['half'])} for 12 hours. A Royal Enfield is {inr(SELF['enfield']['day'])} per day. Fuel is not included."),
+               ("What documents do I need to rent a bike?", f"Your original driving licence valid for two-wheelers and your Aadhaar card. Minimum age is {SELF['commuter']['age']} ({SELF['enfield']['age']} for Royal Enfield and touring bikes)."),
+               ("How many km can I ride?", f"{RULES['bikeKmPerDay']} km are free per 24 hours ({RULES['bikeKmHalf']} km on 12-hour plans). Extra km are charged per km as shown in the rate card, or choose the unlimited km option."),
+               ("Can I take a rented bike to Kasauli, Shimla or Manali?", "Yes. Tell us your route when you book. Fuel, tolls and any state taxes are paid by you."),
+               ("Is a helmet compulsory?", "Yes. Riding without a helmet is illegal and the rider is responsible for any challan during the rental.")]),
+    dict(slug="scooty-on-rent-chandigarh", tab="self", self_car="scooty", short="Scooty on rent", cards="bike", trips=False,
+         title=f"Scooty on Rent in Chandigarh | Activa from {inr(SELF['scooty']['day'])}/day",
+         desc=f"Scooty on rent in Chandigarh – Honda Activa or TVS Jupiter from {inr(SELF['scooty']['day'])}/day or {inr(SELF['scooty']['half'])} for 12 hrs. {RULES['bikeKmPerDay']} km/day free. Book online 24×7.",
+         h1="Scooty on Rent in <em>Chandigarh</em>",
+         lead="Honda Activa or TVS Jupiter for college, office or exploring the city – gearless, easy and from just one day.",
+         intro=["A scooty is the easiest way to get around Chandigarh – no gears, easy parking at Sector 17 or Elante, and cheap on fuel. Rent one for a day, a week or a month.",
+                "Pickup and return are in Chandigarh, with doorstep delivery available. You need a driving licence valid for two-wheelers and your Aadhaar; a small refundable deposit is collected at pickup."],
+         points=[f"{inr(SELF['scooty']['day'])} per 24 hrs", f"12-hr plan {inr(SELF['scooty']['half'])}", f"{RULES['bikeKmPerDay']} km/day free, extra ₹{SELF['scooty']['xkm']}/km", f"Refundable deposit {inr(SELF['scooty']['dep'])}", f"Minimum age {SELF['scooty']['age']}", f"Long rentals: {RULES['disc7']}% off on 7+ days"],
+         faqs=[("What is the scooty rent per day in Chandigarh?", f"{inr(SELF['scooty']['day'])} per 24 hours or {inr(SELF['scooty']['half'])} for 12 hours, with {RULES['bikeKmPerDay']} free km a day. Fuel is not included."),
+               ("Can I rent a scooty for a month?", f"Yes. Rentals of 7+ days get {RULES['disc7']}% off and 30+ days get {RULES['disc30']}% off – the price is shown when you pick your dates."),
+               ("What documents do I need?", f"An original driving licence valid for two-wheelers and your Aadhaar card. Minimum age {SELF['scooty']['age']}."),
+               ("Can you deliver the scooty to my PG or hostel?", f"Yes, doorstep delivery anywhere in Chandigarh costs {inr(RULES['deliveryFee'])} and is free on {RULES['freeDeliveryDays']}+ day rentals.")]),
+    dict(slug="royal-enfield-on-rent-chandigarh", tab="self", self_car="enfield", short="Royal Enfield on rent", cards="bike", trips=False,
+         title=f"Royal Enfield on Rent in Chandigarh | From {inr(SELF['enfield']['day'])}/day",
+         desc=f"Royal Enfield Classic 350 / Hunter on rent in Chandigarh from {inr(SELF['enfield']['day'])}/day. Himalayan & KTM too. {RULES['bikeKmPerDay']} km/day free. Ride to Kasauli, Shimla & Manali.",
+         h1="Royal Enfield on Rent in <em>Chandigarh</em>",
+         lead="Classic 350 or Hunter 350 for the hills, or a Himalayan for the long haul – self-drive from Chandigarh.",
+         intro=["Chandigarh is the gateway to the Himalayas. Rent a Royal Enfield for a weekend ride to Kasauli, Chail or Shimla, or plan a longer trip to Manali.",
+                "Pickup and return are in Chandigarh. Tell us your route when you book and we will make sure the bike is serviced and ready. Bring your two-wheeler licence and Aadhaar; a refundable deposit is collected at pickup."],
+         points=[f"Royal Enfield {inr(SELF['enfield']['day'])} per 24 hrs", f"12-hr plan {inr(SELF['enfield']['half'])}", f"Himalayan / KTM {inr(SELF['tourer']['day'])} per day", f"{RULES['bikeKmPerDay']} km/day free, extra ₹{SELF['enfield']['xkm']}/km", f"Refundable deposit {inr(SELF['enfield']['dep'])}", f"Minimum age {SELF['enfield']['age']}"],
+         faqs=[("What is the Royal Enfield rent in Chandigarh?", f"{inr(SELF['enfield']['day'])} per 24 hours or {inr(SELF['enfield']['half'])} for 12 hours for a Classic 350 or Hunter 350. Himalayan 450 and KTM Duke 390 are {inr(SELF['tourer']['day'])} per day."),
+               ("Can I ride a rented Royal Enfield to Manali?", "Yes – tell us your route at booking. Fuel, tolls, permits and state taxes are paid by you. For long trips choose the unlimited km option."),
+               ("What documents do I need?", f"An original driving licence valid for geared two-wheelers and your Aadhaar card. Minimum age {SELF['enfield']['age']}."),
+               ("Is there a discount for longer trips?", f"Yes – {RULES['disc7']}% off on 7+ day rentals and {RULES['disc30']}% off on 30+ days, applied automatically.")]),
 ]
 
 HOME_FAQS = [
@@ -818,8 +855,8 @@ HOME_FAQS = [
 # --------------------------------------------------------------------------------------
 # Page builders
 # --------------------------------------------------------------------------------------
-def chips():
-    items = ["Upfront per-km fares", "24×7 support", "Verified drivers", "Sanitised, GPS-tracked cars"]
+def chips(items=None):
+    items = items or ["Upfront per-km fares", "24×7 support", "Verified drivers", "Sanitised, GPS-tracked cars"]
     return '<ul class="chips">' + "".join(f"<li>{ICONS['check']}{i}</li>" for i in items) + "</ul>"
 
 def routes_grid(p, names, car="sedan"):
@@ -916,8 +953,8 @@ def build_home():
   {faq_html(HOME_FAQS)}
 </div></section>
 {cta(p)}'''
-    page("", "BroDrive – Cab Service & Self Drive Car Rental in Chandigarh, Panchkula, Mohali",
-         f"Book cabs in Chandigarh, Panchkula & Mohali – one way & round trip outstation taxi from ₹{CHEAP_CAB['km']}/km, local cabs, airport transfers. Self drive cars in Chandigarh from {inr(CHEAP_SELF['day'])}/day. 24×7.",
+    page("", "Cabs, Self Drive Cars & Bike Rental in Chandigarh | BroDrive",
+         f"Cabs in Chandigarh, Mohali & Panchkula – city rides, airport & one way outstation taxi from ₹{CHEAP_CAB['km']}/km. Self drive cars from {inr(CHEAP_SELF['day'])}/day, bikes too. 24×7.",
          body, [faq_schema(HOME_FAQS), {"@context": "https://schema.org", "@type": "WebSite", "name": "BroDrive", "url": SITE["base_url"] + "/"}])
 
 def rate_tables(p, which="both"):
@@ -960,10 +997,10 @@ def rate_tables(p, which="both"):
 <p class="muted" style="margin-top:12px">Pickup &amp; return in Chandigarh only. {RULES["bikeKmPerDay"]} free km per 24 hrs ({RULES["bikeKmHalf"]} km on 12-hr plans). Original two-wheeler driving licence + Aadhaar required. Helmet compulsory. Fuel not included.</p>''' if SELF_BIKES else ""
     return (cab if which in ("both", "cab") else "") + (self + bike if which in ("both", "self") else "")
 
-def hero_small(p, crumbs, h1, lead, side=None):
+def hero_small(p, crumbs, h1, lead, side=None, badges=None):
     cr = " / ".join([f'<a href="{p}">Home</a>'] + [e(c) for c in crumbs])
     return f'''<section class="hero compact"><div class="container hero-grid">
-  <div><nav class="crumbs" aria-label="Breadcrumb">{cr}</nav><h1>{h1}</h1><p class="lead">{lead}</p>{chips()}</div>
+  <div><nav class="crumbs" aria-label="Breadcrumb">{cr}</nav><h1>{h1}</h1><p class="lead">{lead}</p>{chips(badges)}</div>
   {side or ""}
 </div></section>'''
 
@@ -972,8 +1009,8 @@ def build_rates():
         return hero_small(p, ["Rate card"], "BroDrive <em>Rate Card</em>",
                           "Standard taxi and self-drive car rental rates in Chandigarh, benchmarked against leading local operators. What you see is what you pay – plus actual tolls and taxes.",
                           booking()) + f'''<section><div class="container">{rate_tables(p)}</div></section>{cta(p)}'''
-    page("rates/", "Taxi & Self Drive Rates in Chandigarh | Per Km Cab Fare Chart – BroDrive",
-         f"BroDrive rate card: outstation cab fare per km (hatchback ₹{CAB['hatch']['km']}, sedan ₹{CAB['sedan']['km']}, SUV ₹{CAB['suv']['km']}, Innova Crysta ₹{CAB['crysta']['km']}), driver allowance, local packages and self drive daily rates, km limits & deposits.",
+    page("rates/", "Taxi Fare Chart Chandigarh | Cab & Self Drive Rates",
+         f"BroDrive rate card: cab fare per km (hatchback ₹{CAB['hatch']['km']}, sedan ₹{CAB['sedan']['km']}, SUV ₹{CAB['suv']['km']}), driver allowance, local packages, self drive car & bike rates.",
          body, [crumbs_schema([("Home", ""), ("Rate card", "rates/")])])
 
 def build_self():
@@ -991,6 +1028,7 @@ def build_self():
 {f'''<section class="bg-white" id="bikes"><div class="container">
   <div class="sec-head"><span class="kicker">Two-wheelers · Chandigarh</span><h2>Bike &amp; scooty on rent</h2><p>Scooty, Splendor, Royal Enfield and more from {inr(CHEAP_BIKE["day"])}/day. Pickup &amp; return in Chandigarh.</p></div>
   {bike_cards(p)}
+  <ul class="pill-list" style="margin-top:22px"><li><a href="{p}bike-on-rent-chandigarh/">Bike on rent in Chandigarh</a></li><li><a href="{p}scooty-on-rent-chandigarh/">Scooty on rent</a></li><li><a href="{p}royal-enfield-on-rent-chandigarh/">Royal Enfield on rent</a></li></ul>
 </div></section>''' if SELF_BIKES else ""}
 <section class="bg-white"><div class="container split">
   <div class="prose">
@@ -1014,7 +1052,7 @@ def build_self():
 <section class="bg-white"><div class="container"><div class="sec-head"><h2>Self-drive FAQs</h2></div>{faq_html(faqs)}</div></section>
 {cta(p, "Keys in hand by tomorrow?", "Tell us the car and dates – we'll confirm availability on WhatsApp in minutes.")}'''
     page("self-drive-car-rental-chandigarh/", "Self Drive Car Rental in Chandigarh from ₹1,799/day | BroDrive",
-         f"Self drive cars in Chandigarh – Swift, Dzire, Creta, Thar, XUV700, Innova Crysta. From {inr(CHEAP_SELF['day'])}/day, {RULES['selfKmPerDay']} km/day free, unlimited km option, doorstep delivery. Book on WhatsApp.",
+         f"Self drive cars in Chandigarh – Swift, Dzire, Creta, Thar, XUV700, Crysta. From {inr(CHEAP_SELF['day'])}/day, {RULES['selfKmPerDay']} km/day free, doorstep delivery. Book online.",
          body, [faq_schema(faqs), crumbs_schema([("Home", ""), ("Self drive car rental Chandigarh", "self-drive-car-rental-chandigarh/")])])
 
 def build_driver():
@@ -1046,8 +1084,8 @@ def build_driver():
 <section class="bg-white"><div class="container">{rate_tables(p, "cab")}</div></section>
 <section><div class="container"><div class="sec-head"><h2>Cab booking FAQs</h2></div>{faq_html(faqs)}</div></section>
 {cta(p)}'''
-    page("car-rental-with-driver/", "Car Rental with Driver in Chandigarh | One Way & Round Trip Cabs – BroDrive",
-         f"Hire a cab with driver in Chandigarh – one way taxi, round trip outstation & local hourly packages. Hatchback ₹{CAB['hatch']['km']}/km, sedan ₹{CAB['sedan']['km']}/km, SUV ₹{CAB['suv']['km']}/km, Innova Crysta, Tempo Traveller.",
+    page("car-rental-with-driver/", "Car Rental with Driver in Chandigarh | One Way Cabs – BroDrive",
+         f"Hire a car with driver in Chandigarh – one way taxi, round trips & hourly packages. Hatchback ₹{CAB['hatch']['km']}/km, sedan ₹{CAB['sedan']['km']}/km, SUV ₹{CAB['suv']['km']}/km. Book 24×7.",
          body, [faq_schema(faqs), crumbs_schema([("Home", ""), ("Car rental with driver", "car-rental-with-driver/")])])
 
 def build_city(c):
@@ -1096,7 +1134,7 @@ def build_route(r):
 <section><div class="container"><div class="sec-head"><h2>Chandigarh to {r["to"]} cab FAQs</h2></div>{faq_html(r["faqs"])}</div></section>
 <section class="bg-white"><div class="container"><div class="sec-head"><h2>More routes</h2></div>{routes_grid(p, [x["to"] for x in ROUTES if x is not r] + ["Kasauli", "Dharamshala", "Haridwar"])}</div></section>
 {cta(p)}'''
-    page(r["slug"] + "/", f'Chandigarh to {r["to"]} Cab | One Way Taxi from {inr(oneway(CAB["hatch"], r["km"]))} – BroDrive',
+    page(r["slug"] + "/", f'Chandigarh to {r["to"]} Cab | One Way {inr(oneway(CAB["hatch"], r["km"]))} – BroDrive',
          f'Book Chandigarh to {r["to"]} taxi – one way from {inr(oneway(CAB["hatch"], r["km"]))}, sedan {inr(oneway(CAB["sedan"], r["km"]))}, SUV & Innova Crysta. {r["km"]} km, {r["time"]}. Verified drivers, 24×7 booking on WhatsApp.',
          body, [faq_schema(r["faqs"]), crumbs_schema([("Home", ""), (f'Chandigarh to {r["to"]} cab', r["slug"] + "/")])])
 
@@ -1110,13 +1148,16 @@ def build_service(sv):
             cards = f'<div class="table-wrap"><table><thead><tr><th>Ride</th><th class="num">Base</th><th class="num">Per km</th><th class="num">Minimum</th><th class="num">5 km ride</th><th class="num">15 km ride</th></tr></thead><tbody>{rows}</tbody></table></div><p class="muted" style="margin-top:10px">Night charge {RULES["cityNightPct"]}% (10 PM–6 AM). Tolls &amp; parking extra.</p>'
         elif c == "self":
             cards = self_cards(p)
+        elif c == "bike":
+            cards = bike_cards(p) + f'<p class="muted" style="margin-top:14px">Full bike price list on the <a href="{p}rates/#bike-rates">rate card</a>. Prefer four wheels? See <a href="{p}self-drive-car-rental-chandigarh/">self-drive cars</a>.</p>'
         elif c in ("cab", "both"):
             cards = cab_cards(p) + (f'<h3 style="margin-top:40px">Self-drive cars</h3>' + self_cards(p) if c == "both" else "")
         else:
             cards = cab_cards(p).replace('<div class="fleet">', '<div class="fleet">', 1)
         others = "".join(f'<li><a href="{p}{x["slug"]}/">{x["short"]}</a></li>' for x in SERVICES if x is not sv)
         return hero_small(p, [re.sub("<[^>]+>", "", sv["h1"]).replace("&amp;", "&")], sv["h1"], sv["lead"],
-                          booking(tab=sv["tab"], dest=sv.get("dest"), cab_car=sv.get("cab_car", "sedan"), self_car=sv.get("self_car", "sedan"))) + f"""
+                          booking(tab=sv["tab"], dest=sv.get("dest"), cab_car=sv.get("cab_car", "sedan"), self_car=sv.get("self_car", "sedan")),
+                          badges=["Price shown before you book", "12-hr & daily plans", "Pickup in Chandigarh", "24×7 support"] if c == "bike" else None) + f"""
 <section class="bg-white"><div class="container split">
   <div class="prose"><h2>Why book with BroDrive</h2>{intro}<ul class="ticks">{pts}</ul></div>
   <aside class="aside-card"><h3>Book in a minute</h3><p>See your fare instantly and confirm online, or talk to us.</p>
@@ -1124,7 +1165,7 @@ def build_service(sv):
     <a class="btn btn-wa" href="{wa()}" rel="noopener" style="width:100%">{ICONS["wa"]}WhatsApp {e(SITE["phone_display"])}</a></aside>
 </div></section>
 <section><div class="container"><div class="sec-head"><h2>Prices</h2></div>{cards}</div></section>
-<section class="bg-white"><div class="container"><div class="sec-head"><h2>Popular trips from Chandigarh</h2></div>{routes_grid(p, ["Shimla", "Kasauli", "Manali", "Delhi", "Amritsar", "Haridwar"])}</div></section>
+{"" if sv.get("trips") is False else f'<section class="bg-white"><div class="container"><div class="sec-head"><h2>Popular trips from Chandigarh</h2></div>{routes_grid(p, ["Shimla", "Kasauli", "Manali", "Delhi", "Amritsar", "Haridwar"])}</div></section>'}
 <section><div class="container"><div class="sec-head"><h2>FAQs</h2></div>{faq_html(sv["faqs"])}
   <h3 style="margin-top:36px">More from BroDrive</h3><ul class="pill-list">{others}</ul></div></section>
 {cta(p)}"""

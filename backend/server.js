@@ -411,7 +411,8 @@ function wrap_(title, inner) {
     '<div style="background:#0B0F17;padding:18px 24px"><span style="font:800 24px Arial,sans-serif;color:#fff">Bro<span style="color:#FFB703">Drive</span></span></div>' +
     '<div style="height:4px;background:#FFB703"></div>' +
     '<div style="padding:24px"><h2 style="margin:0 0 12px;font-size:20px">' + title + '</h2>' + inner + '</div>' +
-    '<div style="padding:16px 24px;background:#FAFAF7;color:#5C6578;font-size:12px">BroDrive · Cab service &amp; self-drive cars, Chandigarh · 24×7 · Call/WhatsApp ' + esc_(DEFAULTS.phone) + '</div>' +
+    '<div style="padding:16px 24px;background:#FAFAF7;color:#5C6578;font-size:12px">BroDrive · Cab service &amp; self-drive cars, Chandigarh · 24×7 · Call/WhatsApp ' + esc_(DEFAULTS.phone) +
+    (DEFAULTS.instagram || DEFAULTS.facebook ? '<br>' + [[DEFAULTS.instagram, 'Instagram'], [DEFAULTS.facebook, 'Facebook']].filter(function (x) { return x[0]; }).map(function (x) { return '<a href="' + x[0] + '" style="color:#5C6578">' + x[1] + '</a>'; }).join(' · ') : '') + '</div>' +
     '</div></div>';
 }
 

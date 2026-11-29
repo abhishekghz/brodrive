@@ -17,6 +17,8 @@ window.BRO = {
   "selfKmPerDay": 240,
   "selfKmHalf": 120,
   "graceHours": 0.5,
+  "bikeKmPerDay": 120,
+  "bikeKmHalf": 60,
   "unlimitedPct": 40,
   "disc7": 10,
   "disc30": 20,
@@ -296,6 +298,62 @@ window.BRO = {
    "xkm": 15,
    "dep": 15000,
    "age": 25
+  },
+  {
+   "id": "scooty",
+   "name": "Scooty",
+   "models": "Honda Activa, TVS Jupiter",
+   "seats": "2",
+   "trans": "Automatic",
+   "fuel": "Petrol",
+   "icon": "scooter",
+   "day": 449,
+   "half": 299,
+   "xkm": 4,
+   "dep": 2000,
+   "age": 18
+  },
+  {
+   "id": "commuter",
+   "name": "Commuter Bike",
+   "models": "Hero Splendor, Honda Shine",
+   "seats": "2",
+   "trans": "Manual",
+   "fuel": "Petrol",
+   "icon": "bike",
+   "day": 499,
+   "half": 329,
+   "xkm": 4,
+   "dep": 2000,
+   "age": 18
+  },
+  {
+   "id": "enfield",
+   "name": "Royal Enfield",
+   "models": "Classic 350, Hunter 350",
+   "seats": "2",
+   "trans": "Manual",
+   "fuel": "Petrol",
+   "icon": "bike",
+   "day": 1199,
+   "half": 799,
+   "xkm": 6,
+   "dep": 5000,
+   "age": 21
+  },
+  {
+   "id": "tourer",
+   "name": "Touring / Sports",
+   "models": "Himalayan 450, KTM Duke 390",
+   "seats": "2",
+   "trans": "Manual",
+   "fuel": "Petrol",
+   "icon": "bike",
+   "day": 1799,
+   "half": 1199,
+   "xkm": 8,
+   "dep": 5000,
+   "age": 21
   }
  ]
 };

@@ -337,8 +337,9 @@ function book_(b) {
     if (s < new Date(now.getTime() - 2 * 36e5)) throw new Error('Pickup time is in the past.');
     res = BroFare.self(car, s, en, { delivery: !!b.delivery, unlimited: !!b.unlimited }, R);
     if (res.error) throw new Error(res.error);
-    rec.service = 'Self drive';
-    rec.trip = 'Self drive' + (b.delivery ? ' + doorstep delivery' : '') + (b.unlimited ? ' + unlimited km' : '');
+    var two = car.icon === 'bike' || car.icon === 'scooter';
+    rec.service = two ? 'Bike rental' : 'Self drive';
+    rec.trip = rec.service + (b.delivery ? ' + doorstep delivery' : '') + (b.unlimited ? ' + unlimited km' : '');
     rec.pickup = 'Chandigarh';
     rec.start = fmt_(s); rec.when = stamp_(s); rec.end = fmt_(en); rec.until = stamp_(en); rec.days = res.days;
     rec.km = res.freeKm + (res.freeKm === 'Unlimited' ? '' : ' km free');
@@ -391,8 +392,8 @@ function rowsHtml_(rec) {
     ['Pickup', esc_(rec.pickup) + (rec.address ? '<br><span style="color:#5C6578">' + esc_(rec.address) + '</span>' : '')],
     ['Drop', esc_(rec.destination) + (rec.km && rec.destination ? ' (~' + esc_(rec.km) + ' km)' : '')],
     ['Route map', rec.pickupGeo && rec.dropGeo ? '<a href="https://www.google.com/maps/dir/?api=1&origin=' + esc_(rec.pickupGeo) + '&destination=' + esc_(rec.dropGeo) + '">Open in Google Maps</a>' : ''],
-    [rec.service === 'Self drive' ? 'Pickup time' : 'Date & time', esc_(rec.start)],
-    [rec.service === 'Self drive' ? 'Return time' : 'Return date', esc_(rec.end)],
+    [rec.service === 'Self drive' || rec.service === 'Bike rental' ? 'Pickup time' : 'Date & time', esc_(rec.start)],
+    [rec.service === 'Self drive' || rec.service === 'Bike rental' ? 'Return time' : 'Return date', esc_(rec.end)],
     ['Car', esc_(rec.carName)],
     ['Estimated fare', '<b>' + BroFare.inr(Number(rec.estimate) || 0) + '</b><br><span style="color:#5C6578;font-size:13px">' + esc_(rec.fareDetail).replace(/\n/g, '<br>') + '</span>'],
     ['Final fare', rec.finalFare ? '<b>' + BroFare.inr(Number(rec.finalFare)) + '</b>' : ''],
@@ -848,6 +849,17 @@ function seed_() {
     });
     vs.getRange(2, 1, rows.length, V_COLS.length).setValues(rows);
   }
+  if (!prop_('MIGRATED_BIKES')) {
+    var have = {}, maxSort = 0;
+    rows_(vs).forEach(function (r) { have[r.type + ':' + r.id] = 1; maxSort = Math.max(maxSort, Number(r.sort) || 0); });
+    var add = DEFAULTS.self.filter(function (c) { return (c.icon === 'bike' || c.icon === 'scooter') && !have['self:' + c.id]; }).map(function (c) {
+      maxSort++;
+      return V_COLS.map(function (k) { var m = { type: 'self', active: 'TRUE', sort: maxSort }; return k in m ? m[k] : (c[k] !== undefined ? c[k] : ''); });
+    });
+    if (add.length) vs.getRange(vs.getLastRow() + 1, 1, add.length, V_COLS.length).setValues(add);
+    PropertiesService.getScriptProperties().setProperty('MIGRATED_BIKES', '1');
+    try { CacheService.getScriptCache().remove(CATALOG_KEY); } catch (e) {}
+  }
   if (!prop_('MIGRATED_CITY')) {
     var byId = {};
     DEFAULTS.cab.forEach(function (c) { byId[c.id] = c; });
@@ -1014,7 +1026,9 @@ var BroFare = (function () {
       lines.push(['Doorstep delivery & pickup' + (fee ? '' : ' (FREE)'), fee]);
       total += fee;
     }
-    var freeKm = full * R.selfKmPerDay + half * R.selfKmHalf;
+    var bike = car.icon === 'bike' || car.icon === 'scooter';
+    var kmDay = bike && R.bikeKmPerDay ? R.bikeKmPerDay : R.selfKmPerDay, kmHalf = bike && R.bikeKmHalf ? R.bikeKmHalf : R.selfKmHalf;
+    var freeKm = full * kmDay + half * kmHalf;
     return {
       total: total, lines: lines, days: days, freeKm: opts.unlimited ? 'Unlimited' : freeKm,
       note: (opts.unlimited ? 'Unlimited km included. ' : freeKm + ' km free, then ' + inr(car.xkm) + '/km. ') +
@@ -1255,6 +1269,62 @@ var DEFAULTS = {
    "xkm": 15,
    "dep": 15000,
    "age": 25
+  },
+  {
+   "id": "scooty",
+   "name": "Scooty",
+   "models": "Honda Activa, TVS Jupiter",
+   "seats": "2",
+   "trans": "Automatic",
+   "fuel": "Petrol",
+   "icon": "scooter",
+   "day": 449,
+   "half": 299,
+   "xkm": 4,
+   "dep": 2000,
+   "age": 18
+  },
+  {
+   "id": "commuter",
+   "name": "Commuter Bike",
+   "models": "Hero Splendor, Honda Shine",
+   "seats": "2",
+   "trans": "Manual",
+   "fuel": "Petrol",
+   "icon": "bike",
+   "day": 499,
+   "half": 329,
+   "xkm": 4,
+   "dep": 2000,
+   "age": 18
+  },
+  {
+   "id": "enfield",
+   "name": "Royal Enfield",
+   "models": "Classic 350, Hunter 350",
+   "seats": "2",
+   "trans": "Manual",
+   "fuel": "Petrol",
+   "icon": "bike",
+   "day": 1199,
+   "half": 799,
+   "xkm": 6,
+   "dep": 5000,
+   "age": 21
+  },
+  {
+   "id": "tourer",
+   "name": "Touring / Sports",
+   "models": "Himalayan 450, KTM Duke 390",
+   "seats": "2",
+   "trans": "Manual",
+   "fuel": "Petrol",
+   "icon": "bike",
+   "day": 1799,
+   "half": 1199,
+   "xkm": 8,
+   "dep": 5000,
+   "age": 21
   }
  ],
  "rules": {
@@ -1268,6 +1338,8 @@ var DEFAULTS = {
   "selfKmPerDay": 240,
   "selfKmHalf": 120,
   "graceHours": 0.5,
+  "bikeKmPerDay": 120,
+  "bikeKmHalf": 60,
   "unlimitedPct": 40,
   "disc7": 10,
   "disc30": 20,

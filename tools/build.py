@@ -67,6 +67,15 @@ SELF_CARS = [
     dict(id="xuv",    name="7-Seater SUV",  models="XUV700, Scorpio-N",      seats="7",   trans="Manual / Auto", fuel="Diesel",          icon="suv",   day=4999, half=3299, xkm=14, dep=15000, age=23),
     dict(id="crysta", name="Innova Crysta", models="Toyota Innova Crysta",   seats="7",   trans="Manual",        fuel="Diesel",          icon="suv",   day=5499, half=3599, xkm=15, dep=15000, age=25),
 ]
+# Self-drive bikes & scooters (Chandigarh only). Same fields as cars; icon "scooter" or "bike" marks a two-wheeler.
+SELF_BIKES = [
+    dict(id="scooty",   name="Scooty",           models="Honda Activa, TVS Jupiter",   seats="2", trans="Automatic", fuel="Petrol", icon="scooter", day=449,  half=299,  xkm=4, dep=2000, age=18),
+    dict(id="commuter", name="Commuter Bike",    models="Hero Splendor, Honda Shine",  seats="2", trans="Manual",    fuel="Petrol", icon="bike",    day=499,  half=329,  xkm=4, dep=2000, age=18),
+    dict(id="enfield",  name="Royal Enfield",    models="Classic 350, Hunter 350",     seats="2", trans="Manual",    fuel="Petrol", icon="bike",    day=1199, half=799,  xkm=6, dep=5000, age=21),
+    dict(id="tourer",   name="Touring / Sports", models="Himalayan 450, KTM Duke 390", seats="2", trans="Manual",    fuel="Petrol", icon="bike",    day=1799, half=1199, xkm=8, dep=5000, age=21),
+]
+BIKE_ICONS = ("bike", "scooter")
+def is_bike(c): return c.get("icon") in BIKE_ICONS
 RULES = dict(
     oneWayMinKm=130,        # outstation one-way minimum billing
     roundMinKmPerDay=250,   # round trip minimum km per calendar day
@@ -75,6 +84,7 @@ RULES = dict(
     nightCharge=250,        # driving between 10 PM and 6 AM
     gst=5,                  # GST % on cab service
     selfMinHours=12, selfKmPerDay=240, selfKmHalf=120, graceHours=0.5,
+    bikeKmPerDay=120, bikeKmHalf=60,  # free km for bikes & scooters
     unlimitedPct=40,        # unlimited km add-on, % of rental
     disc7=10, disc30=20,    # long-rental discount %
     deliveryFee=399, freeDeliveryDays=3,
@@ -96,7 +106,7 @@ PLACES.sort(key=lambda p: p[1])
 
 # Snapshot of the defaults above (seeded into the booking API the first time it runs)
 import copy
-DEFAULTS = copy.deepcopy({"cab": CAB_CARS, "self": SELF_CARS, "rules": RULES})
+DEFAULTS = copy.deepcopy({"cab": CAB_CARS, "self": SELF_CARS + SELF_BIKES, "rules": RULES})
 
 def load_live():
     """If the booking API is connected, use the fleet & prices saved in the admin panel."""
@@ -111,9 +121,11 @@ def load_live():
             for c in d["cab"]:  # older backend versions have no city-ride fares yet
                 for k in ("cityBase", "cityKm", "cityMin"):
                     if k not in c: c[k] = dflt.get(c["id"], {}).get(k, 0)
-            CAB_CARS[:] = d["cab"]; SELF_CARS[:] = d["self"]
+            CAB_CARS[:] = d["cab"]; SELF_CARS[:] = [c for c in d["self"] if not is_bike(c)]
+            live_bikes = [c for c in d["self"] if is_bike(c)]
+            if live_bikes: SELF_BIKES[:] = live_bikes  # older backends have no bikes yet: keep the defaults
             RULES.update({k: v for k, v in d.get("rules", {}).items() if k in RULES})
-            print(f"Using live prices from admin panel ({len(CAB_CARS)} cab + {len(SELF_CARS)} self-drive vehicles)")
+            print(f"Using live prices from admin panel ({len(CAB_CARS)} cab + {len(SELF_CARS)} self-drive cars + {len(SELF_BIKES)} bikes)")
     except Exception as ex:
         print("Live prices unavailable, using defaults:", ex)
 
@@ -122,6 +134,7 @@ load_live()
 CHEAP_CAB = {"km": min(c["km"] for c in CAB_CARS), "local": {k: min(c["local"][k] for c in CAB_CARS) for k in ("4h", "8h")}}
 CHEAP_SELF = {k: min(c[k] for c in SELF_CARS) for k in ("day", "half", "xkm", "dep")}
 TOP_SELF = {k: max(c[k] for c in SELF_CARS) for k in ("day", "xkm", "dep")}
+CHEAP_BIKE = {k: min(c[k] for c in SELF_BIKES) for k in ("day", "half", "dep")} if SELF_BIKES else {"day": 0, "half": 0, "dep": 0}
 
 
 # --------------------------------------------------------------------------------------
@@ -152,7 +165,7 @@ def km_of(name):
 e = html.escape
 # Named lookups used in page copy; fall back to defaults if a vehicle was removed in the admin panel
 CAB = {**{c["id"]: c for c in DEFAULTS["cab"]}, **{c["id"]: c for c in CAB_CARS}}
-SELF = {**{c["id"]: c for c in DEFAULTS["self"]}, **{c["id"]: c for c in SELF_CARS}}
+SELF = {**{c["id"]: c for c in DEFAULTS["self"]}, **{c["id"]: c for c in SELF_CARS + SELF_BIKES}}
 
 
 # --------------------------------------------------------------------------------------
@@ -177,6 +190,9 @@ SPRITE = (
     '<path fill="#0B0F17" opacity=".82" d="M22 12h14v12H12zM40 12h16v12H40zM60 12h16v12H60zM80 12h16v12H80zM100 12h9v12h-9z"/>' + WHEELS.format(a=26, b=96) + '</symbol>'
     '<symbol id="car-bike" viewBox="0 0 120 52"><circle cx="28" cy="38" r="11" fill="none" stroke="#0B0F17" stroke-width="5"/><circle cx="92" cy="38" r="11" fill="none" stroke="#0B0F17" stroke-width="5"/>'
     '<path fill="currentColor" d="M40 34h28l10-14h10l-6-8h10l8 12-6 2-12 8H40c-4 0-6-2-6-4s2-4 6-4z"/><path fill="currentColor" d="M44 22h22l-4 10H40z"/><rect x="50" y="16" width="16" height="6" rx="3" fill="#0B0F17"/></symbol>'
+    '<symbol id="car-scooter" viewBox="0 0 120 52"><circle cx="30" cy="40" r="9" fill="none" stroke="#0B0F17" stroke-width="5"/><circle cx="90" cy="40" r="9" fill="none" stroke="#0B0F17" stroke-width="5"/>'
+    '<path fill="currentColor" d="M16 38c0-9 7-16 17-16h22l5 10h14l10-20h7l-9 27c-1 2-2 3-4 3H22c-4 0-6-2-6-4z"/><path fill="currentColor" d="M82 6h12v5H80z"/>'
+    '<rect x="22" y="15" width="30" height="6" rx="3" fill="#0B0F17"/></symbol>'
     '</svg>'
 )
 
@@ -268,24 +284,41 @@ def footer(p):
 </div></footer>
 <div class="mbar"><a class="btn btn-ghost" href="{tel()}">{ICONS["phone"]}Call</a><a class="btn btn-wa" href="{wa()}" rel="noopener">{ICONS["wa"]}WhatsApp</a><a class="btn btn-primary" href="#book">Get fare</a></div>'''
 
-def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self_car="sedan", trip="oneway"):
+KEY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18 5l2 2"/></svg>'
+
+def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self_car="sedan", trip="oneway", opt=None):
+    """Booking box: two modes (Book a Cab / Rent) each with its own options.
+    Cab: city, oneway, round.  Rent: car (self drive), bike (self drive), hourly (car with driver)."""
+    if not opt:
+        opt = {"city": "city", "self": "bike" if is_bike(SELF.get(self_car, {})) else "car"}.get(tab) or {"local": "hourly", "round": "round"}.get(trip, "oneway")
+    mode = "rent" if opt in ("car", "bike", "hourly") else "cab"
+    self_kind = "bike" if opt == "bike" else "car"
+    self_list = SELF_BIKES if self_kind == "bike" else SELF_CARS
+    if self_car not in [c["id"] for c in self_list]: self_car = self_list[0]["id"] if self_list else ""
+    if opt == "hourly": trip = "local"
+    elif opt in ("oneway", "round"): trip = opt
     dest_opts = ['<option value="">Select destination</option>']
     for name, km in PLACES:
         sel = " selected" if name == dest else ""
         dest_opts.append(f'<option value="{e(name)}" data-km="{km}"{sel}>{e(name)} · {km} km</option>')
     dest_opts.append('<option value="other">Other – enter distance</option>')
     cab_opts = "".join(f'<option value="{c["id"]}"{" selected" if c["id"] == cab_car else ""}>{c["name"]} · {c["seats"]} seats · ₹{c["km"]}/km</option>' for c in CAB_CARS)
-    self_opts = "".join(f'<option value="{c["id"]}"{" selected" if c["id"] == self_car else ""}>{c["name"]} ({c["models"]}) · {inr(c["day"])}/day</option>' for c in SELF_CARS)
+    self_opts = "".join(f'<option value="{c["id"]}"{" selected" if c["id"] == self_car else ""}>{c["name"]} ({c["models"]}) · {inr(c["day"])}/day</option>' for c in self_list)
+    pane = "city" if opt == "city" else "self" if opt in ("car", "bike") else "cab"
+    def hid(x): return "" if x == pane else " hidden"
+    def on(o): return "true" if o == opt else "false"
+    def btn(o, label): return f'<button type="button" data-opt="{o}" aria-pressed="{on(o)}">{label}</button>'
     def chk(v): return " checked" if v == trip else ""
     global _UID
     _UID += 1; uid = _UID
-    return f'''<div class="book-card" id="book" data-booking data-tab-default="{tab}">
-  <div class="book-tabs" role="tablist" aria-label="Booking type">
-    <button type="button" role="tab" data-tab="city" aria-selected="true">City Ride<small>Tricity, point to point</small></button>
-    <button type="button" role="tab" data-tab="cab" aria-selected="false">Outstation<small>One way · Round · Hourly</small></button>
-    <button type="button" role="tab" data-tab="self" aria-selected="false">Self Drive<small>Chandigarh</small></button>
+    return f'''<div class="book-card" id="book" data-booking data-opt-default="{opt}">
+  <div class="book-modes" role="tablist" aria-label="What do you need?">
+    <button type="button" role="tab" data-mode="cab" aria-selected="{"true" if mode == "cab" else "false"}">{car_svg("sedan")}<span>Book a Cab<small>With driver</small></span></button>
+    <button type="button" role="tab" data-mode="rent" aria-selected="{"true" if mode == "rent" else "false"}">{KEY_ICON}<span>Rent<small>Car or bike · Chandigarh</small></span></button>
   </div>
-  <form class="book-pane" data-pane="city" hidden novalidate>
+  <div class="book-opts" data-opts="cab" role="group" aria-label="Cab options"{"" if mode == "cab" else " hidden"}>{btn("city", "City Ride")}{btn("oneway", "One Way")}{btn("round", "Round Trip")}</div>
+  <div class="book-opts" data-opts="rent" role="group" aria-label="Rental options"{"" if mode == "rent" else " hidden"}>{btn("car", "Self-drive Car")}{btn("bike", "Bike / Scooty")}{btn("hourly", "Car + Driver")}</div>
+  <form class="book-pane" data-pane="city"{hid("city")} novalidate>
     <div class="city-map" data-map role="application" aria-label="Map – tap to set pickup, then drop"><p class="map-hint">Loading map…</p></div>
     <div class="grid2">
       <div class="fld full loc"><label for="cp-{uid}">Pickup</label><div class="loc-row"><input id="cp-{uid}" name="pickup" placeholder="Search area or tap the map" autocomplete="off"><button type="button" class="loc-me" data-locate aria-label="Use my current location">{ICONS["pin"]}</button></div><ul class="sugg" data-sugg="pickup" role="listbox"></ul></div>
@@ -305,16 +338,17 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     <button type="button" class="linkish wa-alt{"" if SITE["api_url"] else " is-hidden"}" data-wa-alt>{ICONS["wa"]}Prefer WhatsApp? Send these details on WhatsApp</button>
     <p class="fineprint">Chandigarh, Mohali, Panchkula &amp; Zirakpur. "Ride now" bookings are confirmed by call; a driver usually reaches you in 20–30 minutes. Night charge {RULES["cityNightPct"]}% (10 PM–6 AM).</p>
   </form>
-  <form class="book-pane" data-pane="cab" novalidate>
-    <div class="seg" role="radiogroup" aria-label="Trip type">
+  <form class="book-pane" data-pane="cab"{hid("cab")} novalidate>
+    <div class="seg trip-seg" role="radiogroup" aria-label="Trip type">
       <label><input type="radio" name="trip" value="oneway"{chk("oneway")}><span>One Way</span></label>
       <label><input type="radio" name="trip" value="round"{chk("round")}><span>Round Trip</span></label>
       <label><input type="radio" name="trip" value="local"{chk("local")}><span>Local</span></label>
     </div>
     <div class="grid2">
-      <label class="fld"><span>Pickup city</span><input name="from" value="{e(from_city)}" placeholder="Your city / area" autocomplete="address-level2"></label>
+      <label class="fld"><span>Pickup city</span><input name="from" value="{e("Chandigarh" if opt == "hourly" else from_city)}" placeholder="Your city / area" autocomplete="address-level2"{" readonly" if opt == "hourly" else ""}></label>
       <label class="fld" data-show="oneway round"><span>Drop / destination</span><select name="dest">{"".join(dest_opts)}</select></label>
       <label class="fld" data-show="local"><span>Package</span><select name="pkg"><option value="8h">8 hrs / 80 km</option><option value="4h">4 hrs / 40 km</option></select></label>
+      <p class="fld full hourly-note" data-show="local">Car with driver for 4 or 8 hours in and around Chandigarh. Pickup from Chandigarh only.</p>
       <label class="fld full is-hidden" data-other><span>Approx. one-way distance (km)</span><input type="number" name="km" min="1" max="3000" inputmode="numeric" placeholder="e.g. 180"></label>
       <label class="fld"><span>Pickup date</span><input type="date" name="date" required></label>
       <label class="fld"><span>Pickup time</span><input type="time" name="time" value="09:00"></label>
@@ -332,9 +366,14 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     <button type="button" class="linkish wa-alt{"" if SITE["api_url"] else " is-hidden"}" data-wa-alt>{ICONS["wa"]}Prefer WhatsApp? Send these details on WhatsApp</button>
     <p class="fineprint">Toll, parking, state entry tax &amp; {RULES["gst"]}% GST extra. Night driving (10 PM–6 AM) {inr(RULES["nightCharge"])}/night. Final fare confirmed on booking.</p>
   </form>
-  <form class="book-pane" data-pane="self" hidden novalidate>
+  <form class="book-pane" data-pane="self" data-kind="{self_kind}"{hid("self")} novalidate>
+    <div class="seg dur-seg" role="radiogroup" aria-label="Rental length">
+      <label><input type="radio" name="dur" value="12"><span>12 hrs</span></label>
+      <label><input type="radio" name="dur" value="24" checked><span>1 day</span></label>
+      <label><input type="radio" name="dur" value="multi"><span>Multi-day</span></label>
+    </div>
     <div class="grid2">
-      <label class="fld full"><span>Choose car</span><select name="car">{self_opts}</select></label>
+      <label class="fld full"><span data-kind-text="Choose car|Choose bike or scooty">{"Choose bike or scooty" if self_kind == "bike" else "Choose car"}</span><select name="car">{self_opts}</select></label>
       <label class="fld"><span>Pickup date &amp; time</span><input type="datetime-local" name="start" required></label>
       <label class="fld"><span>Return date &amp; time</span><input type="datetime-local" name="end" required></label>
       <div class="fld full"><div class="checks">
@@ -351,7 +390,7 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     <p class="book-error" role="alert"></p>
     <div class="book-actions"><button type="submit" class="btn btn-primary"><span data-submit-label>{"Confirm booking" if SITE["api_url"] else "Book on WhatsApp"}</span></button><a class="btn btn-ghost" href="{tel()}" aria-label="Call BroDrive">{ICONS["phone"]}Call</a></div>
     <button type="button" class="linkish wa-alt{"" if SITE["api_url"] else " is-hidden"}" data-wa-alt>{ICONS["wa"]}Prefer WhatsApp? Send these details on WhatsApp</button>
-    <p class="fineprint">Pickup &amp; return in Chandigarh. Original driving licence + Aadhaar required. Fuel not included. Refundable deposit collected at pickup.</p>
+    <p class="fineprint" data-kind-text="Pickup &amp; return in Chandigarh only. Original driving licence + Aadhaar required. Fuel not included. Refundable deposit collected at pickup.|Pickup &amp; return in Chandigarh only. Original two-wheeler driving licence + Aadhaar required. Helmet compulsory. Fuel not included. Refundable deposit collected at pickup.">{"Pickup &amp; return in Chandigarh only. Original two-wheeler driving licence + Aadhaar required. Helmet compulsory. Fuel not included. Refundable deposit collected at pickup." if self_kind == "bike" else "Pickup &amp; return in Chandigarh only. Original driving licence + Aadhaar required. Fuel not included. Refundable deposit collected at pickup."}</p>
   </form>
 </div>'''
 
@@ -391,6 +430,24 @@ def self_cards(p):
     <li>{c["trans"]} · {c["fuel"]} <b>{c["seats"]} seats</b></li>
   </ul>
   <a class="btn btn-primary" href="#book" data-pick="self:{c["id"]}">Book self drive</a>
+</article>''')
+    return '<div class="fleet">' + "".join(out) + "</div>"
+
+def bike_cards(p):
+    out = []
+    for c in SELF_BIKES:
+        out.append(f'''<article class="car">
+  <div class="car-ico">{car_visual(c)}</div>
+  <h3>{c["name"]}</h3><div class="models">{c["models"]} or similar</div>
+  <div class="price">{inr(c["day"])}<small>/24 hrs</small></div>
+  <ul class="specs">
+    <li>12 hrs <b>{inr(c["half"])}</b></li>
+    <li>Free km <b>{RULES["bikeKmPerDay"]} km/day</b></li>
+    <li>Extra km <b>₹{c["xkm"]}/km</b></li>
+    <li>Deposit (refundable) <b>{inr(c["dep"])}</b></li>
+    <li>{c["trans"]} · {c["fuel"]} <b>Age {c["age"]}+</b></li>
+  </ul>
+  <a class="btn btn-primary" href="#book" data-pick="self:{c["id"]}">Rent this {"scooty" if c.get("icon") == "scooter" else "bike"}</a>
 </article>''')
     return '<div class="fleet">' + "".join(out) + "</div>"
 
@@ -896,7 +953,12 @@ def rate_tables(p, which="both"):
     <li>Cleaning {inr(RULES["cleaningFee"])} if returned very dirty; smoking {inr(RULES["smokingFee"])}.</li>
     <li>Traffic challans, tolls and FASTag usage during the rental are paid by the customer.</li></ul></div>
 </div>'''
-    return (cab if which in ("both", "cab") else "") + (self if which in ("both", "self") else "")
+    bike_rows = "".join(f'''<tr><td><b>{c["name"]}</b><small>{c["models"]}</small></td><td>{c["trans"]}<small>{c["fuel"]}</small></td><td class="num">{inr(c["half"])}</td><td class="num">{inr(c["day"])}</td>
+<td class="num">{RULES["bikeKmPerDay"]} km</td><td class="num">₹{c["xkm"]}</td><td class="num">{inr(c["dep"])}</td><td class="num">{c["age"]}+</td></tr>''' for c in SELF_BIKES)
+    bike = f'''<h2 id="bike-rates" style="margin-top:56px">Bike &amp; scooty rental – rate card (Chandigarh)</h2>
+<div class="table-wrap"><table><thead><tr><th>Bike</th><th>Gearbox / fuel</th><th class="num">12 hrs</th><th class="num">24 hrs</th><th class="num">Free km /day</th><th class="num">Extra km</th><th class="num">Deposit</th><th class="num">Min age</th></tr></thead><tbody>{bike_rows}</tbody></table></div>
+<p class="muted" style="margin-top:12px">Pickup &amp; return in Chandigarh only. {RULES["bikeKmPerDay"]} free km per 24 hrs ({RULES["bikeKmHalf"]} km on 12-hr plans). Original two-wheeler driving licence + Aadhaar required. Helmet compulsory. Fuel not included.</p>''' if SELF_BIKES else ""
+    return (cab if which in ("both", "cab") else "") + (self + bike if which in ("both", "self") else "")
 
 def hero_small(p, crumbs, h1, lead, side=None):
     cr = " / ".join([f'<a href="{p}">Home</a>'] + [e(c) for c in crumbs])
@@ -926,6 +988,10 @@ def build_self():
   <div class="sec-head"><span class="kicker">Choose your ride</span><h2>Self-drive cars &amp; daily rates</h2><p>Prices per 24 hours. 12-hour plans available. Pickup &amp; return in Chandigarh.</p></div>
   {self_cards(p)}
 </div></section>
+{f'''<section class="bg-white" id="bikes"><div class="container">
+  <div class="sec-head"><span class="kicker">Two-wheelers · Chandigarh</span><h2>Bike &amp; scooty on rent</h2><p>Scooty, Splendor, Royal Enfield and more from {inr(CHEAP_BIKE["day"])}/day. Pickup &amp; return in Chandigarh.</p></div>
+  {bike_cards(p)}
+</div></section>''' if SELF_BIKES else ""}
 <section class="bg-white"><div class="container split">
   <div class="prose">
     <h2>Self-drive in Chandigarh, minus the hassle</h2>
@@ -1119,7 +1185,7 @@ def version_static_pages():
 
 def build_assets():
     data = {"site": {"whatsapp": SITE["whatsapp"], "phone": SITE["phone"], "api": SITE["api_url"], "ola": SITE.get("ola_maps_key", "")},
-            "rules": RULES, "cab": CAB_CARS, "self": SELF_CARS}
+            "rules": RULES, "cab": CAB_CARS, "self": SELF_CARS + SELF_BIKES}
     with open(os.path.join(ROOT, "assets", "js", "rates.js"), "w", encoding="utf-8") as f:
         f.write("/* GENERATED by tools/build.py – edit prices there, not here. */\nwindow.BRO = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
     prio = {"": "1.0", "self-drive-car-rental-chandigarh/": "0.9", "car-rental-with-driver/": "0.9", "rates/": "0.8"}

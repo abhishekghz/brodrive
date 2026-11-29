@@ -9,7 +9,10 @@
   const KEY_NAME = 'bro_admin_key';
   const STATUSES = ['New', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled'];
   const ACTIVE = ['New', 'Confirmed', 'Ongoing'];
-  const ICONS = ['hatch', 'sedan', 'suv', 'jeep', 'van', 'bike'];
+  const ICONS = ['hatch', 'sedan', 'suv', 'jeep', 'van'], BIKE_ICONS = ['scooter', 'bike'];
+  const isBikeV = v => !!v && v.type === 'self' && BIKE_ICONS.includes(v.icon);
+  const isRent = s => s === 'Self drive' || s === 'Bike rental';
+  const vLabel = v => v.type === 'cab' ? 'Cab' : isBikeV(v) ? 'Bike' : 'Self drive';
   const TZ = 'Asia/Kolkata';
   const PHONE = String(B.site.phone || '').replace(/^\+91/, '+91 ');
 
@@ -181,21 +184,21 @@
     const lines = [head, '', `${b.service} – ${b.trip}`, `Pickup: ${b.pickup}${b.address ? ', ' + b.address : ''}`];
     if (b.destination) lines.push(`Drop: ${b.destination}`);
     lines.push(`Time: ${b.start}`);
-    if (b.end) lines.push(`${b.service === 'Self drive' ? 'Return' : 'Return date'}: ${b.end}`);
+    if (b.end) lines.push(`${isRent(b.service) ? 'Return' : 'Return date'}: ${b.end}`);
     lines.push(`Car: ${b.carName}`);
     if (b.vehicleNo) lines.push(`Vehicle no: *${b.vehicleNo}*`);
     if (b.driverName) lines.push(`Driver: ${b.driverName}${b.driverPhone ? ' (' + b.driverPhone + ')' : ''}`);
-    lines.push(`Fare: ${inr(fare(b))}${b.finalFare ? '' : ' (estimate)'}${b.service === 'Self drive' ? ' + refundable deposit' : ' + toll/parking if any'}`);
+    lines.push(`Fare: ${inr(fare(b))}${b.finalFare ? '' : ' (estimate)'}${isRent(b.service) ? ' + refundable deposit' : ' + toll/parking if any'}`);
     if (mapLink(b)) lines.push(`Route: ${mapLink(b)}`);
     if (trackUrl(b) && kind !== 'reject') lines.push('', `📍 Track your ride live: ${trackUrl(b)}`);
-    if (b.service === 'Self drive') lines.push('', 'Please bring your original driving licence and Aadhaar at pickup.');
+    if (isRent(b.service)) lines.push('', b.service === 'Bike rental' ? 'Please bring your original two-wheeler driving licence and Aadhaar at pickup. Helmet compulsory.' : 'Please bring your original driving licence and Aadhaar at pickup.');
     lines.push('', `Questions? Call/WhatsApp ${PHONE}. Thank you for choosing BroDrive! 🚗`);
     return lines.join('\n');
   }
   const waUrl = (b, kind) => `https://wa.me/91${String(b.mobile).replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(waText(b, kind))}`;
 
   function fillAssign(b) {
-    const want = b.service === 'Self drive' ? 'self' : 'cab';
+    const want = isRent(b.service) ? 'self' : 'cab';
     const okPartner = id => !id || (state.partners.find(p => p.id === id) || {}).status === 'Approved';
     const cars = state.fleet.filter(c => c.active && c.carStatus === 'Approved' && okPartner(c.partnerId)).map(c => ({ c, score: (c.vehicleType === want ? 2 : 0) + (c.vehicleId === b.carId ? 1 : 0), busy: clashes(b, c.regNo).length > 0 }))
       .sort((x, y) => (x.busy - y.busy) || (y.score - x.score) || x.c.regNo.localeCompare(y.c.regNo));
@@ -215,7 +218,7 @@
   bf.assign.addEventListener('change', () => {
     const c = state.fleet.find(x => x.regNo === bf.assign.value); if (!c) return;
     bf.vehicleNo.value = c.regNo;
-    if (c.driverName || state.current.service !== 'Self drive') { bf.driverName.value = c.driverName; bf.driverPhone.value = c.driverPhone; }
+    if (c.driverName || !isRent(state.current.service)) { bf.driverName.value = c.driverName; bf.driverPhone.value = c.driverPhone; }
     bf.partnerId.value = c.partnerId || '';
     if (c.partnerId && !bf.partnerPayout.value) bf.partnerPayout.value = Math.round(fare(state.current) * (1 - (Number(B.rules.commissionPct) || 0) / 100));
     if (!c.partnerId) bf.partnerPayout.value = '';
@@ -240,7 +243,7 @@
       <button type="button" class="btn btn-ghost btn-sm" data-driver-copy>Copy driver link</button>`;
     if (!b.trackToken || !b.driverToken) call('links', { id: b.id }).then(j => { b.trackToken = j.trackToken; b.driverToken = j.driverToken; const a = $('[data-track]'); if (a) a.href = trackUrl(b); }).catch(() => { });
     const rows = [['Customer', `${b.name}\n${b.mobile}${b.email ? '\n' + b.email : ''}`], ['Service', b.service], ['Trip', b.trip],
-      ['Pickup', b.pickup], ['Address', b.address], ['Drop', b.destination ? `${b.destination}${b.km ? ' (~' + b.km + ' km)' : ''}` : (b.service === 'Self drive' ? b.km : '')],
+      ['Pickup', b.pickup], ['Address', b.address], ['Drop', b.destination ? `${b.destination}${b.km ? ' (~' + b.km + ' km)' : ''}` : (isRent(b.service) ? b.km : '')],
       ['Pickup time', b.start], ['Return', b.end], ['Car type', b.carName], ['Estimate', inr(Number(b.estimate) || 0)],
       ['Fare breakdown', b.fareDetail], ['Customer notes', b.notes], ['Came from', b.source]];
     $('[data-b-details]').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v).replace(/\n/g, '<br>')}</dd>`).join('');
@@ -358,7 +361,7 @@
     try { state.fleet = (await call('fleet')).fleet; if (!$('[data-section=fleet]').hidden) renderFleet(); }
     catch (x) { if (!quiet) toast(x.message, true); }
   }
-  const catName = c => { const v = state.vehicles.find(x => x.type === c.vehicleType && x.id === c.vehicleId); return (c.vehicleType === 'self' ? 'Self drive' : 'Cab') + (v ? ' – ' + v.name : ''); };
+  const catName = c => { const v = state.vehicles.find(x => x.type === c.vehicleType && x.id === c.vehicleId); return (v ? vLabel(v) : c.vehicleType === 'self' ? 'Self drive' : 'Cab') + (v ? ' – ' + v.name : ''); };
   function renderFleet() {
     const now = new Date();
     const own = state.fleet.filter(c => !c.partnerId);
@@ -389,7 +392,7 @@
     cf.dataset.original = c ? c.regNo : '';
     $('[data-c-title]').textContent = c ? 'Edit ' + c.regNo : 'Add car';
     cf.category.innerHTML = state.vehicles.slice().sort((a, b) => a.type.localeCompare(b.type) || a.sort - b.sort)
-      .map(v => `<option value="${v.type}:${esc(v.id)}">${v.type === 'self' ? 'Self drive' : 'Cab with driver'} – ${esc(v.name)}</option>`).join('');
+      .map(v => `<option value="${v.type}:${esc(v.id)}">${v.type === 'cab' ? 'Cab with driver' : vLabel(v)} – ${esc(v.name)}</option>`).join('');
     cf.regNo.value = c ? c.regNo : ''; cf.model.value = c ? c.model : '';
     cf.category.value = c ? `${c.vehicleType}:${c.vehicleId}` : (cf.category.options[0] || {}).value || '';
     cf.driverName.value = c ? c.driverName : ''; cf.driverPhone.value = c ? c.driverPhone : ''; cf.notes.value = c ? c.notes : '';
@@ -518,7 +521,7 @@
           <span>Night <b>${c.nightCharge ? inr(+c.nightCharge) : '—'}</b></span><span>Toll <b>${esc(c.tollIncluded || 'Extra')}</b></span><span>${esc(c.seats || '?')} seats · ${esc(c.fuel)} · AC ${esc(c.ac)} · carrier ${esc(c.carrier)}</span>
           <span>Driver <b>${esc(c.driverName || '—')} ${esc(c.driverPhone || '')}</b></span><span>Permit <b>${esc(c.permitType || '—')}</b></span></div>
         <div class="docgrid">${docCell('RC', c.rcFile)}${docCell('Insurance', c.insFile, c.insExp)}${docCell('Permit', c.permitFile, c.permitExp)}${docCell('PUC', c.pucFile, c.pucExp)}${docCell('Fitness', c.fitFile, c.fitExp)}${docCell('Photos', c.photos)}</div>
-        <label class="fld" style="max-width:340px"><span>Category for bookings</span><select data-ccat="${esc(c.regNo)}">${state.vehicles.map(v => `<option value="${v.type}:${esc(v.id)}"${v.type === c.vehicleType && v.id === c.vehicleId ? ' selected' : ''}>${v.type === 'self' ? 'Self drive' : 'Cab'} – ${esc(v.name)}</option>`).join('')}</select></label>
+        <label class="fld" style="max-width:340px"><span>Category for bookings</span><select data-ccat="${esc(c.regNo)}">${state.vehicles.map(v => `<option value="${v.type}:${esc(v.id)}"${v.type === c.vehicleType && v.id === c.vehicleId ? ' selected' : ''}>${vLabel(v)} – ${esc(v.name)}</option>`).join('')}</select></label>
         <div class="vact" style="margin-top:10px">${c.carStatus !== 'Approved' ? `<button type="button" class="btn btn-ok btn-sm" data-cst="Approved" data-reg="${esc(c.regNo)}">✓ Approve car</button>` : ''}
           ${c.carStatus !== 'Rejected' ? `<button type="button" class="btn btn-no btn-sm" data-cst="Rejected" data-reg="${esc(c.regNo)}">Reject car</button>` : ''}</div></div>`).join('') : '<p class="muted">No cars added yet.</p>');
     $('[data-pt-notes]').value = p.adminNotes || '';
@@ -559,12 +562,13 @@
   $$('input[name=vtype]').forEach(r => r.addEventListener('change', () => { state.vtype = r.value; renderVehicles(); }));
 
   function renderVehicles() {
-    const list = state.vehicles.filter(v => v.type === state.vtype).sort((a, b) => a.sort - b.sort);
+    const T = state.vtype;
+    const list = state.vehicles.filter(v => T === 'cab' ? v.type === 'cab' : v.type === 'self' && isBikeV(v) === (T === 'bike')).sort((a, b) => a.sort - b.sort);
     $('[data-vehicles]').innerHTML = list.length ? list.map(v => {
       const specs = v.type === 'cab'
         ? [['City ride', v.cityKm ? `${inr(v.cityBase)} + ${inr(v.cityKm)}/km (min ${inr(v.cityMin)})` : 'not offered'], ['Outstation', inr(v.km) + '/km'], ['Driver allowance', inr(v.da) + '/day'],
           ['Transfer', inr(v.transfer)], ['Local 4h / 8h', inr(v.local['4h']) + ' / ' + inr(v.local['8h'])], ['Extra hour', inr(v.hr)]]
-        : [['24 hrs', inr(v.day)], ['12 hrs', inr(v.half)], ['Extra km', inr(v.xkm)], ['Deposit', inr(v.dep)], ['Min age', v.age + '+']];
+        : [['24 hrs', inr(v.day)], ['12 hrs', inr(v.half)], ['Extra km', inr(v.xkm)], ['Deposit', inr(v.dep)], [isBikeV(v) ? 'Min rider age' : 'Min age', v.age + '+']];
       return `<article class="vcard${v.active ? '' : ' off'}">
         <div class="vtop"><svg viewBox="0 0 120 52" aria-hidden="true"><use href="#car-${esc(v.icon)}"/></svg>
           <span class="pill ${v.active ? 's-confirmed' : 's-cancelled'}">${v.active ? 'Live' : 'Hidden'}</span></div>
@@ -574,13 +578,14 @@
           <button type="button" class="btn btn-ghost btn-sm" data-toggle="${esc(v.id)}">${v.active ? 'Hide' : 'Show'}</button>
           <button type="button" class="btn btn-ghost btn-sm danger" data-del="${esc(v.id)}">Delete</button></div>
       </article>`;
-    }).join('') : '<p class="muted">No vehicles yet. Click “Add vehicle”.</p>';
+    }).join('') : `<p class="muted">No ${T === 'bike' ? 'bikes or scooters' : 'vehicles'} yet. Click “Add ${T === 'bike' ? 'bike' : 'vehicle'}”.</p>`;
+    const add = $('[data-add-vehicle]'); if (add) add.textContent = T === 'bike' ? '+ Add bike / scooter' : '+ Add vehicle';
   }
 
   $('[data-vehicles]').addEventListener('click', async ev => {
     const t = ev.target.closest('button'); if (!t) return;
     const id = t.dataset.edit || t.dataset.toggle || t.dataset.del;
-    const v = state.vehicles.find(x => x.type === state.vtype && x.id === id); if (!v) return;
+    const v = state.vehicles.find(x => x.type === (state.vtype === 'cab' ? 'cab' : 'self') && x.id === id); if (!v) return;
     if (t.dataset.edit) return openVehicle(v);
     if (t.dataset.del) {
       if (!confirm(`Delete “${v.name}” permanently? Past bookings keep their details. To remove it temporarily, use Hide instead.`)) return;
@@ -607,11 +612,14 @@
   $('[data-add-vehicle]').addEventListener('click', () => openVehicle(null));
 
   function openVehicle(v) {
-    const type = v ? v.type : state.vtype, data = v ? flat(v) : { icon: type === 'self' ? 'hatch' : 'sedan', active: true };
+    const type = v ? v.type : (state.vtype === 'cab' ? 'cab' : 'self'), bike = v ? isBikeV(v) : state.vtype === 'bike';
+    const data = v ? flat(v) : (bike ? { icon: 'scooter', seats: '2', trans: 'Automatic', fuel: 'Petrol', age: 18, active: true } : { icon: type === 'self' ? 'hatch' : 'sedan', active: true });
+    const icons = bike ? BIKE_ICONS : type === 'self' ? ICONS.concat(BIKE_ICONS) : ICONS;
+    const relabel = bike ? { name: ['Bike name *', 'e.g. Scooty, Royal Enfield'], models: ['Models', 'Activa, Jupiter or similar'], seats: ['Seats', '2'], age: ['Minimum rider age *', '18'], trans: ['Gearbox', 'Automatic / Manual'] } : {};
     vf.dataset.type = type; vf.dataset.id = v ? v.id : ''; vf.dataset.isNew = v ? '' : '1';
-    $('[data-v-title]').textContent = (v ? 'Edit ' : 'Add ') + (type === 'cab' ? 'cab with driver' : 'self-drive vehicle');
-    const field = ([k, label, kind, ph, full]) => kind === 'icon'
-      ? `<label class="fld"><span>${label}</span><select name="${k}">${ICONS.map(i => `<option${data[k] === i ? ' selected' : ''}>${i}</option>`).join('')}</select></label>`
+    $('[data-v-title]').textContent = (v ? 'Edit ' : 'Add ') + (type === 'cab' ? 'cab with driver' : bike ? 'bike / scooter' : 'self-drive car');
+    const field = ([k, label, kind, ph, full]) => (relabel[k] && ([label, ph] = [relabel[k][0], relabel[k][1]]), kind === 'icon')
+      ? `<label class="fld"><span>${label}</span><select name="${k}">${icons.map(i => `<option${data[k] === i ? ' selected' : ''}>${i}</option>`).join('')}</select></label>`
       : `<label class="fld${full ? ' full' : ''}"><span>${label}</span><input name="${k}" type="${kind === 'number' ? 'text' : kind}" ${kind === 'number' ? 'inputmode="decimal"' : ''} value="${esc(data[k] ?? '')}" placeholder="${esc(ph || '')}"></label>`;
     $('[data-v-fields]').innerHTML = FIELDS.common.map(field).join('') + FIELDS[type].map(field).join('') +
       `<label class="chk fld full"><input type="checkbox" name="active"${data.active ? ' checked' : ''}> Show on website (live)</label>` +
@@ -643,7 +651,8 @@
     ['Self drive', [['selfMinHours', 'Minimum rental (hours)'], ['selfKmPerDay', 'Free km per 24 hrs'], ['selfKmHalf', 'Free km per 12 hrs'],
       ['graceHours', 'Grace period before next slot (hours)'], ['unlimitedPct', 'Unlimited km add-on (%)'], ['disc7', 'Discount for 7+ days (%)'],
       ['disc30', 'Discount for 30+ days (%)'], ['deliveryFee', 'Doorstep delivery fee ₹'], ['freeDeliveryDays', 'Free delivery from (days)'],
-      ['lateFeePerHour', 'Late return ₹ per hour'], ['cleaningFee', 'Cleaning fee ₹'], ['smokingFee', 'Smoking fine ₹'], ['refuelFee', 'Refuel service fee ₹']]]
+      ['lateFeePerHour', 'Late return ₹ per hour'], ['cleaningFee', 'Cleaning fee ₹'], ['smokingFee', 'Smoking fine ₹'], ['refuelFee', 'Refuel service fee ₹']]],
+    ['Bikes & scooters', [['bikeKmPerDay', 'Free km per 24 hrs'], ['bikeKmHalf', 'Free km per 12 hrs']]]
   ];
   const rf = $('[data-rules-form]');
   async function loadRules() {

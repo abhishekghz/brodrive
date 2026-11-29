@@ -65,7 +65,7 @@ body.admin{padding-bottom:40px}
   .toolbar-right{width:100%}
 }
 
-.adm-seg{grid-template-columns:1fr 1fr;max-width:420px}
+.adm-seg{grid-template-columns:repeat(3,1fr);max-width:560px}
 .vgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .vcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column}
 .vcard.off{opacity:.6}

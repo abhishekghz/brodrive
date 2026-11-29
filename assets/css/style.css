@@ -91,6 +91,25 @@ p{margin:0 0 1em}
 .book-tabs button{font:700 1rem/1.2 var(--display);border:0;background:transparent;padding:16px 10px;cursor:pointer;color:var(--muted)}
 .book-tabs button small{display:block;font:500 .72rem/1.3 var(--font);opacity:.8}
 .book-tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 3px 0 var(--amber)}
+/* Book a Cab / Rent switch + options */
+.book-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 14px 0;background:#EFEDE6}
+.book-modes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid transparent;border-bottom:0;border-radius:16px 16px 0 0;background:transparent;padding:12px 14px 14px;cursor:pointer;color:var(--muted);font:700 1.08rem/1.15 var(--display)}
+.book-modes button small{display:block;font:500 .74rem/1.3 var(--font);margin-top:2px;opacity:.85}
+.book-modes svg{flex:none;width:44px;height:26px;color:#C9C5B8}
+.book-modes button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 3px 0 var(--amber)}
+.book-modes button[aria-selected=true] svg{color:var(--amber-2)}
+.book-modes button:focus-visible{outline:3px solid var(--amber-2);outline-offset:-3px}
+.book-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 20px 0}
+.book-opts[hidden]{display:none}
+.book-opts button{border:1.5px solid var(--line);background:#FAFAF7;color:var(--text);border-radius:999px;padding:10px 8px;font:600 .9rem/1.15 var(--font);cursor:pointer;min-height:44px}
+.book-opts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.book-opts button:focus-visible{outline:3px solid var(--amber-2)}
+.seg.trip-seg{display:none}
+.fld .chk input{width:20px;height:20px;min-height:0;padding:0;flex:none;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--ink)}
+.hourly-note{margin:0;font-size:.88rem;color:var(--muted);background:var(--amber-soft);border-radius:var(--radius-sm);padding:10px 12px}
+.hourly-note.is-hidden{display:none}
+@media(min-width:560px){.book-opts{padding:18px 24px 0}}
+@media(max-width:380px){.book-modes button{padding:10px 10px 12px;gap:8px;font-size:1rem}.book-modes svg{width:34px}.book-opts button{padding:9px 10px;font-size:.86rem}}
 .book-pane{padding:20px}
 @media(min-width:560px){.book-pane{padding:24px}}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#F1EFE8;padding:4px;border-radius:999px;margin-bottom:16px}

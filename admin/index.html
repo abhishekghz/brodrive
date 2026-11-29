@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#0B0F17">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=a7ca022b">
-<link rel="stylesheet" href="../assets/css/admin.css?v=a7ca022b">
+<link rel="stylesheet" href="../assets/css/style.css?v=fedb46bc">
+<link rel="stylesheet" href="../assets/css/admin.css?v=fedb46bc">
 </head>
 <body class="admin">
 <header class="site-header"><div class="container hdr">
@@ -50,7 +50,7 @@
     <div class="toolbar">
       <div class="chipbar" data-status-filter role="tablist" aria-label="Filter by status"></div>
       <div class="toolbar-right">
-        <select data-service-filter aria-label="Service"><option value="">All services</option><option>City ride</option><option>Cab with driver</option><option>Self drive</option></select>
+        <select data-service-filter aria-label="Service"><option value="">All services</option><option>City ride</option><option>Cab with driver</option><option>Self drive</option><option>Bike rental</option></select>
         <input type="search" data-search placeholder="Search name, mobile, ID, place…" aria-label="Search bookings">
       </div>
     </div>
@@ -101,7 +101,8 @@
     </div>
     <div class="seg adm-seg" role="radiogroup" aria-label="Vehicle type">
       <label><input type="radio" name="vtype" value="cab" checked><span>Cab with driver</span></label>
-      <label><input type="radio" name="vtype" value="self"><span>Self drive</span></label>
+      <label><input type="radio" name="vtype" value="self"><span>Self-drive cars</span></label>
+      <label><input type="radio" name="vtype" value="bike"><span>Bikes &amp; scooters</span></label>
     </div>
     <div class="vgrid" data-vehicles></div>
   </section>
@@ -193,11 +194,11 @@
 
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 
-<script src="../assets/js/rates.js?v=a7ca022b"></script>
-<script src="../assets/js/fare.js?v=a7ca022b"></script>
+<script src="../assets/js/rates.js?v=fedb46bc"></script>
+<script src="../assets/js/fare.js?v=fedb46bc"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="../assets/js/trackmap.js?v=a7ca022b"></script>
-<script src="../assets/js/admin.js?v=a7ca022b" defer></script>
+<script src="../assets/js/trackmap.js?v=fedb46bc"></script>
+<script src="../assets/js/admin.js?v=fedb46bc" defer></script>
 </body>
 </html>

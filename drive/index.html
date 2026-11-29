@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#0B0F17">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="../assets/css/style.css?v=a7ca022b">
-<link rel="stylesheet" href="../assets/css/track.css?v=a7ca022b">
+<link rel="stylesheet" href="../assets/css/style.css?v=fedb46bc">
+<link rel="stylesheet" href="../assets/css/track.css?v=fedb46bc">
 </head>
 <body class="trk">
 <header class="trk-head">
@@ -21,9 +21,9 @@
   <p class="trk-sub">Loading booking…</p>
 </div></main>
 
-<script src="../assets/js/rates.js?v=a7ca022b"></script>
+<script src="../assets/js/rates.js?v=fedb46bc"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="../assets/js/trackmap.js?v=a7ca022b"></script>
+<script src="../assets/js/trackmap.js?v=fedb46bc"></script>
 <script>
 (function () {
   'use strict';
@@ -37,7 +37,7 @@
   try { m = T.map('map'); document.querySelector('#map .map-hint') && document.querySelector('#map .map-hint').remove(); } catch (e) { }
 
   function saveQ() { try { localStorage.setItem(QKEY, JSON.stringify(st.queue.slice(-1500))); } catch (e) { } }
-  var isSelf = function () { return st.booking && st.booking.service === 'Self drive'; };
+  var isSelf = function () { return st.booking && (st.booking.service === 'Self drive' || st.booking.service === 'Bike rental'); };
   var ended = function () { return st.tripStatus === 'Trip ended' || st.status === 'Completed' || st.status === 'Cancelled'; };
 
   function render() {

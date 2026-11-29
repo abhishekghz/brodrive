@@ -6,7 +6,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const TOKEN = 'bro_partner';
-  const DOCS_CAR = [['rcFile', 'RC (registration)', null], ['insFile', 'Insurance', 'insExp'], ['permitFile', 'Permit', 'permitExp'], ['pucFile', 'PUC', 'pucExp'], ['fitFile', 'Fitness certificate', 'fitExp'], ['photos', 'Car photos (front, side, inside)', null]];
+  const DOCS_CAR = [['rcFile', 'RC (registration)', null], ['insFile', 'Insurance', 'insExp'], ['permitFile', 'Permit', 'permitExp'], ['pucFile', 'PUC', 'pucExp'], ['fitFile', 'Fitness certificate', 'fitExp'], ['photos', 'Photos (front, side, inside)', null]];
   const DOCS_ME = [['dlFile', 'Driving licence'], ['aadhaarFile', 'Aadhaar'], ['photoFile', 'Your photo']];
   let token = '', me = null;
 
@@ -111,32 +111,44 @@
   }
   function renderCars() {
     const cars = me.cars;
-    let h = '<div class="p-top"><p class="muted" style="margin:0">Add every car you want to attach. Each car is checked before it gets bookings.</p><button type="button" class="btn btn-primary btn-sm" data-add-car>+ Add car</button></div>';
+    let h = '<div class="p-top"><p class="muted" style="margin:0">Add every car, bike or scooty you want to attach. Each vehicle is checked before it gets bookings.</p><button type="button" class="btn btn-primary btn-sm" data-add-car>+ Add vehicle</button></div>';
     h += cars.length ? '<div class="vgrid">' + cars.map(c => {
       const pill = c.carStatus === 'Approved' ? 's-confirmed' : c.carStatus === 'Rejected' ? 's-cancelled' : 's-new';
       return `<article class="vcard"><div class="vtop"><span class="reg">${esc(c.regNo)}</span><span class="pill ${pill}">${esc(c.carStatus === 'Pending' ? 'Under review' : c.carStatus)}</span></div>
-        <h3>${esc(c.model)}${c.year ? ' · ' + esc(c.year) : ''}</h3><p class="muted">${esc(catLabel(c))} · ${esc(c.seats || '?')} seats · ${esc(c.fuel)}${c.active ? '' : ' · <b>Not available</b>'}</p>
-        <ul class="specs"><li>Per km <b>${c.perKm ? inr(+c.perKm) : '—'}</b></li><li>Daily (8h/80km) <b>${c.dayRate ? inr(+c.dayRate) : '—'}</b></li>
-          <li>Driver allowance <b>${c.da ? inr(+c.da) + '/day' : '—'}</b></li><li>Toll <b>${esc(c.tollIncluded || 'Extra')}</b></li><li>Driver <b>${esc(c.driverName || '—')}</b></li></ul>
-        <ul class="docs">${DOCS_CAR.map(d => docRow(c, d)).join('')}</ul>
+        <h3>${esc(c.model)}${c.year ? ' · ' + esc(c.year) : ''}</h3><p class="muted">${esc(catLabel(c))}${catKind(c.vehicleType + ':' + c.vehicleId) === 'bike' ? '' : ' · ' + esc(c.seats || '?') + ' seats'} · ${esc(c.fuel)}${c.active ? '' : ' · <b>Not available</b>'}</p>
+        <ul class="specs">${c.vehicleType === 'self' ? `<li>Rent per 24 hrs <b>${c.dayRate ? inr(+c.dayRate) : '—'}</b></li><li>Type <b>${catKind(c.vehicleType + ':' + c.vehicleId) === 'bike' ? 'Bike / scooty' : 'Self-drive car'}</b></li>`
+          : `<li>Per km <b>${c.perKm ? inr(+c.perKm) : '—'}</b></li><li>Daily (8h/80km) <b>${c.dayRate ? inr(+c.dayRate) : '—'}</b></li>
+          <li>Driver allowance <b>${c.da ? inr(+c.da) + '/day' : '—'}</b></li><li>Toll <b>${esc(c.tollIncluded || 'Extra')}</b></li><li>Driver <b>${esc(c.driverName || '—')}</b></li>`}</ul>
+        <ul class="docs">${DOCS_CAR.filter(d => !(d[0] === 'fitFile' && catKind(c.vehicleType + ':' + c.vehicleId) === 'bike')).map(d => docRow(c, d)).join('')}</ul>
         <div class="vact" style="margin-top:12px"><button type="button" class="btn btn-dark btn-sm" data-edit-car="${esc(c.regNo)}">Edit</button>
           <button type="button" class="btn btn-ghost btn-sm danger" data-del-car="${esc(c.regNo)}">Remove</button></div></article>`;
-    }).join('') + '</div>' : '<p class="muted">No cars yet. Click “Add car”.</p>';
+    }).join('') + '</div>' : '<p class="muted">No vehicles yet. Click “Add vehicle”.</p>';
     $('[data-pview=cars]').innerHTML = h;
   }
-  const cats = () => [...B.cab.map(v => ['cab:' + v.id, 'Cab – ' + v.name]), ...B.self.map(v => ['self:' + v.id, 'Self-drive – ' + v.name])];
+  const isBikeV = v => !!v && (v.icon === 'bike' || v.icon === 'scooter');
+  const cats = () => [...B.cab.map(v => ['cab:' + v.id, 'Cab with driver – ' + v.name]), ...B.self.filter(v => !isBikeV(v)).map(v => ['self:' + v.id, 'Self-drive car – ' + v.name]),
+    ...B.self.filter(isBikeV).map(v => ['self:' + v.id, 'Bike / scooty – ' + v.name])];
+  const catKind = val => { const [t, id] = String(val || '').split(':'); return t === 'cab' ? 'cab' : isBikeV(B.self.find(v => v.id === id)) ? 'bike' : 'car'; };
+  function fitForm() { // show only the fields that make sense for a cab, a self-drive car or a bike
+    const k = catKind(cf.elements.category.value);
+    $$('[data-cab-only]', cf).forEach(el => { el.hidden = k !== 'cab'; });
+    $$('[data-hide-bike]', cf).forEach(el => { el.hidden = k === 'bike'; });
+    $('[data-rate-label]', cf).textContent = k === 'cab' ? 'Daily rate (8 hrs / 80 km) ₹' : 'Your rent per 24 hrs ₹';
+  }
   const catLabel = c => (cats().find(x => x[0] === c.vehicleType + ':' + c.vehicleId) || [0, c.vehicleType === 'self' ? 'Self-drive' : 'Cab'])[1];
 
   const dlg = $('[data-car-dlg]'), cf = $('[data-car-form]');
+  cf.elements.category.addEventListener('change', fitForm);
   $$('[data-close]', dlg).forEach(b => b.addEventListener('click', () => dlg.close()));
   function openCar(c) {
     cf.dataset.original = c ? c.regNo : '';
-    $('[data-car-title]').textContent = c ? 'Edit ' + c.regNo : 'Add car';
+    $('[data-car-title]').textContent = c ? 'Edit ' + c.regNo : 'Add vehicle';
     cf.category.innerHTML = cats().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     const e = cf.elements;
     ['regNo', 'model', 'year', 'seats', 'driverName', 'driverPhone', 'perKm', 'dayRate', 'da', 'nightCharge', 'insExp', 'permitExp', 'pucExp', 'fitExp', 'notes'].forEach(k => { e[k].value = c ? (c[k] || '') : ''; });
     ['fuel', 'ac', 'carrier', 'tollIncluded', 'permitType'].forEach(k => { if (c && c[k]) e[k].value = c[k]; });
     e.category.value = c ? c.vehicleType + ':' + c.vehicleId : 'cab:sedan';
+    fitForm();
     e.active.checked = c ? c.active : true;
     $('.book-error', cf).textContent = '';
     dlg.showModal();
@@ -147,7 +159,7 @@
     const car = { vehicleType, vehicleId, active: e.active.checked };
     ['regNo', 'model', 'year', 'seats', 'fuel', 'ac', 'carrier', 'driverName', 'driverPhone', 'perKm', 'dayRate', 'da', 'nightCharge', 'tollIncluded', 'insExp', 'permitType', 'permitExp', 'pucExp', 'fitExp', 'notes'].forEach(k => { car[k] = e[k].value.trim(); });
     const btn = $('button[type=submit]', cf); btn.disabled = true; err.textContent = '';
-    try { await call('pSaveCar', { car, original: cf.dataset.original }); dlg.close(); await load(); show('cars'); toast('Car saved. Now upload its papers.'); }
+    try { await call('pSaveCar', { car, original: cf.dataset.original }); dlg.close(); await load(); show('cars'); toast('Vehicle saved. Now upload its papers.'); }
     catch (x) { err.textContent = x.message; }
     btn.disabled = false;
   });
@@ -156,7 +168,7 @@
     if (add) openCar(null);
     if (ed) openCar(me.cars.find(c => c.regNo === ed.dataset.editCar));
     if (del && confirm('Remove ' + del.dataset.delCar + ' from BroDrive?')) {
-      try { await call('pDeleteCar', { regNo: del.dataset.delCar }); await load(); show('cars'); toast('Car removed'); } catch (x) { toast(x.message, true); }
+      try { await call('pDeleteCar', { regNo: del.dataset.delCar }); await load(); show('cars'); toast('Vehicle removed'); } catch (x) { toast(x.message, true); }
     }
   });
 

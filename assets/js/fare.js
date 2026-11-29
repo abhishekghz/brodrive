@@ -70,7 +70,9 @@ var BroFare = (function () {
       lines.push(['Doorstep delivery & pickup' + (fee ? '' : ' (FREE)'), fee]);
       total += fee;
     }
-    var freeKm = full * R.selfKmPerDay + half * R.selfKmHalf;
+    var bike = car.icon === 'bike' || car.icon === 'scooter';
+    var kmDay = bike && R.bikeKmPerDay ? R.bikeKmPerDay : R.selfKmPerDay, kmHalf = bike && R.bikeKmHalf ? R.bikeKmHalf : R.selfKmHalf;
+    var freeKm = full * kmDay + half * kmHalf;
     return {
       total: total, lines: lines, days: days, freeKm: opts.unlimited ? 'Unlimited' : freeKm,
       note: (opts.unlimited ? 'Unlimited km included. ' : freeKm + ' km free, then ' + inr(car.xkm) + '/km. ') +

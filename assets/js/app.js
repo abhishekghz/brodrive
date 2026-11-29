@@ -88,10 +88,12 @@
     sel.innerHTML = B.cab.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name + ' · ' + c.seats + ' seats · ' + inr(c.km) + '/km') + '</option>'; }).join('');
     if (cur && B.cab.some(function (c) { return c.id === cur; })) sel.value = cur;
   }
-  function selfOptions(sel) {
-    var cur = sel.value;
-    sel.innerHTML = B.self.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name + (c.models ? ' (' + c.models + ')' : '') + ' · ' + inr(c.day) + '/day') + '</option>'; }).join('');
-    if (cur && B.self.some(function (c) { return c.id === cur; })) sel.value = cur;
+  function isBike(c) { return c && (c.icon === 'bike' || c.icon === 'scooter'); }
+  function selfOptions(sel, kind) {
+    var cur = sel.value; kind = kind || (sel.form && sel.form.getAttribute('data-kind')) || 'car';
+    var list = B.self.filter(function (c) { return isBike(c) === (kind === 'bike'); });
+    sel.innerHTML = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name + (c.models ? ' (' + c.models + ')' : '') + ' · ' + inr(c.day) + '/day') + '</option>'; }).join('');
+    if (cur && list.some(function (c) { return c.id === cur; })) sel.value = cur;
   }
 
   /* ---------- Shared validation for name / mobile / email ---------- */
@@ -426,16 +428,40 @@
   /* ---------- Booking widget ---------- */
   var widgets = $$('[data-booking]');
   function initBooking(root) {
-    var tabs = $$('[data-tab]', root), panes = $$('[data-pane]', root);
-    function show(name) {
-      tabs.forEach(function (t) { t.setAttribute('aria-selected', t.getAttribute('data-tab') === name ? 'true' : 'false'); });
-      panes.forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== name; });
+    /* Two modes (Book a Cab / Rent), each with its own options. option -> [mode, pane, sub-type] */
+    var OPTS = { city: ['cab', 'city'], oneway: ['cab', 'cab', 'oneway'], round: ['cab', 'cab', 'round'],
+      car: ['rent', 'self', 'car'], bike: ['rent', 'self', 'bike'], hourly: ['rent', 'cab', 'local'] };
+    var modes = $$('[data-mode]', root), optBtns = $$('[data-opt]', root), optRows = $$('[data-opts]', root), panes = $$('[data-pane]', root);
+    var lastOpt = { cab: 'city', rent: 'car' };
+    function choose(opt, init) {
+      var o = OPTS[opt] || OPTS.city, mode = o[0], pane = o[1];
+      lastOpt[mode] = opt; root._opt = opt;
+      modes.forEach(function (m) { m.setAttribute('aria-selected', m.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+      optRows.forEach(function (r) { r.hidden = r.getAttribute('data-opts') !== mode; });
+      optBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-opt') === opt ? 'true' : 'false'); });
+      panes.forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== pane; });
       $$('.book-done', root).forEach(function (d) { d.parentNode.removeChild(d); });
-      if (name === 'city' && root._ensureMap) root._ensureMap();
+      if (pane === 'cab') {
+        var cfm = $('[data-pane="cab"]', root), r = cfm && cfm.querySelector('input[name=trip][value="' + o[2] + '"]');
+        if (r) r.checked = true;
+        if (cfm) {
+          var fr = cfm.elements.from;
+          if (opt === 'hourly') { if (!fr.readOnly) fr._was = fr.value; fr.value = 'Chandigarh'; fr.readOnly = true; }
+          else if (fr.readOnly) { fr.readOnly = false; fr.value = fr._was || fr.value; }
+        }
+        if (root._calcCab) root._calcCab();
+      }
+      if (pane === 'self' && root._setKind) root._setKind(o[2]);
+      if (pane === 'city' && root._ensureMap && !init) root._ensureMap();
     }
-    tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.getAttribute('data-tab')); }); });
-    root._show = show;
-    show(root.getAttribute('data-tab-default') || 'cab');
+    modes.forEach(function (m) { m.addEventListener('click', function () { choose(lastOpt[m.getAttribute('data-mode')]); }); });
+    optBtns.forEach(function (b) { b.addEventListener('click', function () { choose(b.getAttribute('data-opt')); }); });
+    root._choose = choose;
+    root._show = function (name, id) { // older links: 'city' | 'cab' | 'self'
+      if (name === 'self') return choose(B.self.some(function (c) { return c.id === id && isBike(c); }) ? 'bike' : 'car');
+      if (name === 'cab') return choose(OPTS[root._opt] && OPTS[root._opt][1] === 'cab' ? root._opt : 'oneway');
+      choose('city');
+    };
 
     var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(10, 0, 0, 0);
     var today = dateStr(new Date());
@@ -537,18 +563,39 @@
       sf.addEventListener('input', calcSelf);
       sf.addEventListener('change', calcSelf);
       s.start.addEventListener('change', function () {
-        var a = new Date(s.start.value), b = new Date(s.end.value);
-        if (!isNaN(a) && (isNaN(b) || b <= a)) { var n = new Date(a); n.setDate(n.getDate() + 1); s.end.value = dtStr(n); }
+        var a = new Date(s.start.value), b = new Date(s.end.value), v = (sf.querySelector('input[name=dur]:checked') || {}).value;
+        if (!isNaN(a) && (v === '12' || v === '24')) s.end.value = dtStr(new Date(a.getTime() + Number(v) * 36e5));
+        else if (!isNaN(a) && (isNaN(b) || b <= a)) { var n = new Date(a); n.setDate(n.getDate() + 2); s.end.value = dtStr(n); }
         calcSelf();
       });
       calcSelf();
       root._calcSelf = calcSelf;
+      root._setKind = function (kind) {
+        sf.setAttribute('data-kind', kind);
+        $$('[data-kind-text]', sf).forEach(function (el) { var t = el.getAttribute('data-kind-text').split('|'); el.textContent = kind === 'bike' ? t[1] : t[0]; });
+        selfOptions(s.car, kind);
+        calcSelf();
+      };
+      // 12 hrs / 1 day / multi-day chips set the return time; editing the return date updates the chip
+      var durVal = function () { return (sf.querySelector('input[name=dur]:checked') || {}).value || '24'; };
+      var applyDur = function () {
+        var a = new Date(s.start.value), v = durVal(); if (isNaN(a)) return;
+        if (v === 'multi') { var b = new Date(s.end.value); if (isNaN(b) || b - a < 48 * 36e5) s.end.value = dtStr(new Date(a.getTime() + 48 * 36e5)); }
+        else s.end.value = dtStr(new Date(a.getTime() + Number(v) * 36e5));
+        calcSelf();
+      };
+      var syncDur = function () {
+        var h = (new Date(s.end.value) - new Date(s.start.value)) / 36e5, v = h === 12 ? '12' : h === 24 ? '24' : 'multi';
+        var r = sf.querySelector('input[name=dur][value="' + v + '"]'); if (r) r.checked = true;
+      };
+      $$('input[name=dur]', sf).forEach(function (r) { r.addEventListener('change', applyDur); });
+      s.end.addEventListener('change', syncDur);
 
       var selfMessage = function () {
         var car = find(B.self, s.car.value);
         var summary = [['Car', car.name], ['Pickup', nice(new Date(s.start.value))], ['Return', nice(new Date(s.end.value))],
           ['Delivery', s.delivery.checked ? 'Doorstep' : 'Self pickup'], ['Unlimited km', s.unlimited.checked ? 'Yes' : 'No']];
-        var m = ['Hi BroDrive! I want to book a SELF-DRIVE car in Chandigarh.', ''].concat(summary.map(function (x) { return x[0] + ': ' + x[1]; }));
+        var m = [sf.getAttribute('data-kind') === 'bike' ? 'Hi BroDrive! I want to rent a BIKE / SCOOTY (self drive) in Chandigarh.' : 'Hi BroDrive! I want to book a SELF-DRIVE car in Chandigarh.', ''].concat(summary.map(function (x) { return x[0] + ': ' + x[1]; }));
         if (s.address.value) m.push('Address: ' + s.address.value);
         if (sf._res && !sf._res.error) m.push('Website estimate: ' + inr(sf._res.total) + ' + refundable deposit ' + inr(car.dep));
         if (s.name.value) m.push('Name: ' + s.name.value);
@@ -569,6 +616,8 @@
         }, msg.text, msg.summary);
       });
     }
+
+    choose(root.getAttribute('data-opt-default') || 'city', true);
   }
   widgets.forEach(initBooking);
 
@@ -578,7 +627,7 @@
       var w = widgets[0]; if (!w) return;
       ev.preventDefault();
       var parts = btn.getAttribute('data-pick').split(':');
-      w._show(parts[0]);
+      w._show(parts[0], parts[1]);
       var form = $('[data-pane="' + parts[0] + '"]', w);
       if (form && form.elements.car) form.elements.car.value = parts[1];
       var dest = btn.getAttribute('data-dest');
@@ -594,7 +643,8 @@
     if (!c || !c.ok || c.empty || !c.cab || !c.self || !c.cab.length || !c.self.length) return;
     var old = {}; B.cab.forEach(function (v) { old[v.id] = v; });
     c.cab.forEach(function (v) { ['cityBase', 'cityKm', 'cityMin'].forEach(function (k) { if (v[k] === undefined && old[v.id]) v[k] = old[v.id][k]; }); });
-    B.cab = c.cab; B.self = c.self;
+    var liveBikes = c.self.some(isBike); // older booking backends have no bikes yet: keep the built-in ones
+    B.cab = c.cab; B.self = liveBikes ? c.self : c.self.concat(B.self.filter(isBike));
     for (var k in c.rules) B.rules[k] = c.rules[k];
     widgets.forEach(function (w) {
       var cf = $('[data-pane="cab"]', w), sf = $('[data-pane="self"]', w);

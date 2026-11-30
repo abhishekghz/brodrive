@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#0B0F17">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="../assets/css/style.css?v=796d558d">
-<link rel="stylesheet" href="../assets/css/track.css?v=796d558d">
+<link rel="stylesheet" href="../assets/css/style.css?v=1e73f1c3">
+<link rel="stylesheet" href="../assets/css/track.css?v=1e73f1c3">
 </head>
 <body class="trk">
 <header class="trk-head">
@@ -21,9 +21,9 @@
   <p class="trk-sub">Loading booking…</p>
 </div></main>
 
-<script src="../assets/js/rates.js?v=796d558d"></script>
+<script src="../assets/js/rates.js?v=1e73f1c3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="../assets/js/trackmap.js?v=796d558d"></script>
+<script src="../assets/js/trackmap.js?v=1e73f1c3"></script>
 <script>
 (function () {
   'use strict';
@@ -53,6 +53,7 @@
     var h = '';
     h += '<div class="trk-status"><span class="dot ' + (live ? 'live' : st.sharing ? 'stale' : '') + '"></span><h1>' + esc(label) + '</h1></div>';
     h += '<p class="trk-sub">' + esc(b.id) + ' · ' + esc(b.trip) + ' · ' + esc(b.start) + (b.vehicleNo ? ' · <span class="reg">' + esc(b.vehicleNo) + '</span>' : '') + '</p>';
+    if (b.safeHer === 'Yes') h += '<p class="note" style="background:#FCE4EC;color:#8F1A45"><b>SafeHer ride.</b> The rider\u2019s family is following this trip live. Keep location on for the whole trip.</p>';
     if (st.err) h += '<div class="err-box">' + esc(st.err) + '</div>';
     if (!isSelf()) h += '<div class="who"><div><b>' + esc(b.customerName) + '</b><small>' + esc(b.customerMobile) + (b.address ? ' · ' + esc(b.address) : '') + '</small></div>' +
       '<a class="btn btn-primary btn-sm" href="tel:+91' + esc(String(b.customerMobile).slice(-10)) + '">Call</a></div>';

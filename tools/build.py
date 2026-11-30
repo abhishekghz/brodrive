@@ -288,6 +288,7 @@ def footer(p):
 </div></footer>
 <div class="mbar"><a class="btn btn-ghost" href="{tel()}">{ICONS["phone"]}Call</a><a class="btn btn-wa" href="{wa()}" rel="noopener">{ICONS["wa"]}WhatsApp</a><a class="btn btn-primary" href="#book">Get fare</a></div>'''
 
+SHIELD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/></svg>'
 KEY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18 5l2 2"/></svg>'
 
 def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self_car="sedan", trip="oneway", opt=None):
@@ -331,6 +332,8 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
       <label class="fld is-hidden" data-later><span>Date</span><input type="date" name="date"></label>
       <label class="fld is-hidden" data-later><span>Time</span><input type="time" name="time" value="09:00"></label>
       <div class="fld full"><span>Choose your ride</span><div class="ride-list" data-rides role="radiogroup" aria-label="Car type"></div></div>
+      <div class="fld full sh-box"><label class="sh-chk"><input type="checkbox" name="safeher"><span class="sh-ic">{SHIELD_ICON}</span><span><b>SafeHer ride</b><em>Free</em><small>Live trip shared with your family · SOS button · check-in call on night rides</small></span></label>
+        <div class="grid2 sh-fam is-hidden" data-fam><label class="fld"><span>Family mobile 1 *</span><input type="tel" name="fam1" inputmode="tel" autocomplete="off" placeholder="10-digit mobile"></label><label class="fld"><span>Family mobile 2</span><input type="tel" name="fam2" inputmode="tel" autocomplete="off" placeholder="Optional"></label></div></div>
       <label class="fld"><span>Your name *</span><input name="name" autocomplete="name" placeholder="Name" required></label>
       <label class="fld"><span>Mobile *</span><input type="tel" name="mobile" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile" required></label>
       <label class="fld full"><span>Email (for booking confirmation)</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label>
@@ -359,6 +362,8 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
       <label class="fld full" data-show="round"><span>Return date</span><input type="date" name="rdate"></label>
       <label class="fld full"><span>Car type</span><select name="car">{cab_opts}</select></label>
       <label class="fld full"><span>Pickup address</span><input name="address" autocomplete="street-address" placeholder="House / sector / landmark"></label>
+      <div class="fld full sh-box"><label class="sh-chk"><input type="checkbox" name="safeher"><span class="sh-ic">{SHIELD_ICON}</span><span><b>SafeHer ride</b><em>Free</em><small>Live trip shared with your family · SOS button · check-in call on night rides</small></span></label>
+        <div class="grid2 sh-fam is-hidden" data-fam><label class="fld"><span>Family mobile 1 *</span><input type="tel" name="fam1" inputmode="tel" autocomplete="off" placeholder="10-digit mobile"></label><label class="fld"><span>Family mobile 2</span><input type="tel" name="fam2" inputmode="tel" autocomplete="off" placeholder="Optional"></label></div></div>
       <label class="fld"><span>Your name *</span><input name="name" autocomplete="name" placeholder="Name" required></label>
       <label class="fld"><span>Mobile *</span><input type="tel" name="mobile" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile" required></label>
       <label class="fld full"><span>Email (for booking confirmation)</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label>
@@ -454,6 +459,19 @@ def bike_cards(p):
   <a class="btn btn-primary" href="#book" data-pick="self:{c["id"]}">Rent this {"scooty" if c.get("icon") == "scooter" else "bike"}</a>
 </article>''')
     return '<div class="fleet">' + "".join(out) + "</div>"
+
+def safeher_band(p, link=True):
+    items = [("Live trip for your family", "Your ride is shared live with up to 2 family members. They see the car move on a map – no app needed."),
+             ("SOS button", "One tap on the tracking page to call 112, call BroDrive, or send your exact location to us on WhatsApp."),
+             ("Night check-in call", "On rides between 9 PM and 6 AM, the BroDrive team calls you during the trip to check everything is fine."),
+             ("Verified driver details", "Driver name, photo-ID-checked details and car number reach you before pickup.")]
+    cards = "".join(f'<div class="sh-card"><span class="sh-ic">{SHIELD_ICON}</span><h3>{t}</h3><p>{d}</p></div>' for t, d in items)
+    more = f'<a class="btn btn-primary" href="{p}women-safe-cab-chandigarh/">How SafeHer works</a>' if link else ""
+    return f'''<section class="sh-band"><div class="container">
+  <div class="sec-head"><span class="kicker">For women riders · free</span><h2>SafeHer rides</h2><p>Tick <b>SafeHer ride</b> when you book a city ride or cab. No extra charge.</p></div>
+  <div class="sh-grid">{cards}</div>
+  <div class="sh-cta"><a class="btn btn-dark" href="#book">Book a SafeHer ride</a>{more}</div>
+</div></section>'''
 
 def faq_html(faqs):
     return '<div class="faq">' + "".join(f"<details><summary>{e(q)}</summary><p>{a}</p></details>" for q, a in faqs) + "</div>"
@@ -845,6 +863,19 @@ SERVICES = [
                ("Can I ride a rented Royal Enfield to Manali?", "Yes – tell us your route at booking. Fuel, tolls, permits and state taxes are paid by you. For long trips choose the unlimited km option."),
                ("What documents do I need?", f"An original driving licence valid for geared two-wheelers and your Aadhaar card. Minimum age {SELF['enfield']['age']}."),
                ("Is there a discount for longer trips?", f"Yes – {RULES['disc7']}% off on 7+ day rentals and {RULES['disc30']}% off on 30+ days, applied automatically.")]),
+    dict(slug="women-safe-cab-chandigarh", tab="city", short="SafeHer – safe cab for women", cards="cab", safeher=True,
+         title="Safe Cab for Women in Chandigarh | SafeHer Rides – BroDrive",
+         desc="SafeHer rides for women in Chandigarh, Mohali & Panchkula: live trip shared with family, SOS button and a check-in call on night rides. Free with every cab.",
+         h1="SafeHer rides for <em>women</em>",
+         lead="Late class, night shift or a solo trip to Shimla – your family sees your ride live, and help is one tap away. Free with every BroDrive cab.",
+         intro=["When you book a city ride or a cab, tick SafeHer ride and add up to two family numbers. As soon as your booking is in, you get a live tracking link to send them on WhatsApp – they can watch the car move, the driver's name and the car number, without installing any app.",
+                "During the trip the tracking page shows an SOS button: call 112, call BroDrive, or send us your exact location on WhatsApp in one tap. For rides between 9 PM and 6 AM, our team calls you during the trip to check everything is fine."],
+         points=["Free with every city ride and cab", "Live trip link for up to 2 family members", "SOS: call 112, call BroDrive or send location", "Check-in call on rides between 9 PM and 6 AM", "Driver and car number shared before pickup", "24×7 support on call and WhatsApp"],
+         faqs=[("How do I book a SafeHer ride?", "In the booking form, tick <b>SafeHer ride</b> and add a family member's mobile number. After booking you get buttons to send them your live trip link on WhatsApp."),
+               ("Does SafeHer cost extra?", "No. SafeHer is free with every BroDrive city ride and cab with driver."),
+               ("Does my family need to install an app?", "No. The live trip link opens in any phone browser and shows the car on a map, the driver's name and the car number."),
+               ("What does the SOS button do?", "On the live tracking page it lets you call 112 (national emergency number), call BroDrive, or send your exact location to BroDrive on WhatsApp."),
+               ("When do you make the check-in call?", "For SafeHer rides between 9 PM and 6 AM, the BroDrive team calls you during the trip to make sure everything is fine.")]),
 ]
 
 HOME_FAQS = [
@@ -931,6 +962,7 @@ def build_home():
   {self_cards(p)}
 </div></section>
 
+{safeher_band(p)}
 <section class="bg-ink"><div class="container">
   <div class="sec-head"><span class="kicker">How it works</span><h2>Booked in under a minute</h2></div>
   <div class="steps">
@@ -1163,14 +1195,16 @@ def build_service(sv):
             cards = cab_cards(p).replace('<div class="fleet">', '<div class="fleet">', 1)
         others = "".join(f'<li><a href="{p}{x["slug"]}/">{x["short"]}</a></li>' for x in SERVICES if x is not sv)
         return hero_small(p, [re.sub("<[^>]+>", "", sv["h1"]).replace("&amp;", "&")], sv["h1"], sv["lead"],
-                          booking(tab=sv["tab"], dest=sv.get("dest"), cab_car=sv.get("cab_car", "sedan"), self_car=sv.get("self_car", "sedan")),
-                          badges=["Price shown before you book", "12-hr & daily plans", "Pickup in Chandigarh", "24×7 support"] if c == "bike" else None) + f"""
+                          (lambda h: h.replace('name="safeher">', 'name="safeher" checked>').replace("sh-fam is-hidden", "sh-fam") if sv.get("safeher") else h)(booking(tab=sv["tab"], dest=sv.get("dest"), cab_car=sv.get("cab_car", "sedan"), self_car=sv.get("self_car", "sedan"))),
+                          badges=["Price shown before you book", "12-hr & daily plans", "Pickup in Chandigarh", "24×7 support"] if c == "bike" else
+                                 (["Free with every cab", "Live trip for family", "SOS button", "Night check-in call"] if sv.get("safeher") else None)) + f"""
 <section class="bg-white"><div class="container split">
   <div class="prose"><h2>Why book with BroDrive</h2>{intro}<ul class="ticks">{pts}</ul></div>
   <aside class="aside-card"><h3>Book in a minute</h3><p>See your fare instantly and confirm online, or talk to us.</p>
     <a class="btn btn-primary" href="#book" style="width:100%;margin-bottom:10px">Get fare &amp; book</a>
     <a class="btn btn-wa" href="{wa()}" rel="noopener" style="width:100%">{ICONS["wa"]}WhatsApp {e(SITE["phone_display"])}</a></aside>
 </div></section>
+{safeher_band(p, False) if sv.get("safeher") else ""}
 <section><div class="container"><div class="sec-head"><h2>Prices</h2></div>{cards}</div></section>
 {"" if sv.get("trips") is False else f'<section class="bg-white"><div class="container"><div class="sec-head"><h2>Popular trips from Chandigarh</h2></div>{routes_grid(p, ["Shimla", "Kasauli", "Manali", "Delhi", "Amritsar", "Haridwar"])}</div></section>'}
 <section><div class="container"><div class="sec-head"><h2>FAQs</h2></div>{faq_html(sv["faqs"])}

@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#0B0F17">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="../assets/css/style.css?v=796d558d">
-<link rel="stylesheet" href="../assets/css/track.css?v=796d558d">
+<link rel="stylesheet" href="../assets/css/style.css?v=1e73f1c3">
+<link rel="stylesheet" href="../assets/css/track.css?v=1e73f1c3">
 </head>
 <body class="trk">
 <header class="trk-head">
@@ -19,15 +19,15 @@
 <div class="trk-map" id="map"><p class="map-hint">Loading map…</p></div>
 <main class="trk-card"><div class="trk-inner" id="app"><p class="trk-sub">Loading your ride…</p></div></main>
 
-<script src="../assets/js/rates.js?v=796d558d"></script>
+<script src="../assets/js/rates.js?v=1e73f1c3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="../assets/js/trackmap.js?v=796d558d"></script>
+<script src="../assets/js/trackmap.js?v=1e73f1c3"></script>
 <script>
 (function () {
   'use strict';
   var T = window.BroTrack, esc = T.esc, P = T.params(), app = document.getElementById('app');
   var m = null, car = null, layers = {}, pts = [], after = 0, follow = true, fitted = false;
-  var pickGeo = null, dropGeo = null, eta = null, etaAt = 0, data = null, timer = null, serverSkew = 0;
+  var pickGeo = null, dropGeo = null, eta = null, etaAt = 0, data = null, timer = null, serverSkew = 0, sosOpen = false;
   try { m = T.map('map'); var h0 = document.querySelector('#map .map-hint'); if (h0) h0.remove(); m.on('dragstart zoomstart', function (e) { if (e.originalEvent || e.type === 'dragstart') follow = false; }); } catch (e) { }
 
   var LABEL = { '': 'Waiting for your driver to start', 'Driver on the way': 'Driver is on the way', 'Driver arrived': 'Driver has arrived', 'On trip': 'On your trip', 'Trip ended': 'Trip completed' };
@@ -39,6 +39,7 @@
     var label = cancelled ? 'Booking cancelled' : done ? 'Trip completed' : (LABEL[b.tripStatus] || b.tripStatus || LABEL['']);
     var speed = last && live ? Math.round(last[3] || 0) + ' km/h' : '—';
     var h = '<div class="trk-status"><span class="dot ' + (live ? 'live' : last && !done ? 'stale' : '') + '"></span><h1>' + esc(label) + '</h1></div>';
+    if (b.safeHer === 'Yes') h += '<p class="sh-tag">SafeHer ride · your family can follow this trip live</p>';
     h += '<p class="trk-sub">' + esc(b.id) + ' · ' + esc(b.trip) + ' · ' + esc(b.start) +
       (last ? ' · updated ' + T.ago(age) : '') + '</p>';
     if (last && !live && !done && age > 90) h += '<p class="note warn">No signal from the car for ' + T.ago(age).replace(' ago', '') + '. The driver may be in a low-network area; the map will catch up automatically.</p>';
@@ -57,8 +58,19 @@
     h += '<div class="acts"><button class="btn btn-wa" data-share>Share my trip with family</button>' +
       (last ? '<a class="btn btn-ghost dark" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + last[1] + ',' + last[2] + '">Car location in Google Maps</a>' : '') +
       (!follow && last ? '<button class="btn btn-ghost dark" data-follow>Re-centre on car</button>' : '') + '</div>';
+    if (!done && !cancelled) h += '<div class="sos"><button class="sos-btn" data-sos aria-expanded="' + sosOpen + '">SOS</button><div><b>Feel unsafe?</b><small>Tap SOS to call for help or send your exact location to BroDrive.</small></div></div>' +
+      '<div class="sos-panel' + (sosOpen ? '' : ' is-hidden') + '"><a class="btn sos-112" href="tel:112">Call 112 \u2013 Emergency</a><a class="btn btn-primary" href="tel:' + esc(String(data.phone).replace(/\s/g, '')) + '">Call BroDrive</a>' +
+      '<button class="btn btn-wa" data-sos-wa>Send my location to BroDrive</button></div>';
     h += '<p class="note">Need help? Call/WhatsApp BroDrive: <b>' + esc(data.phone) + '</b></p>';
     app.innerHTML = h;
+    var so = app.querySelector('[data-sos]');
+    if (so) so.addEventListener('click', function () { sosOpen = !sosOpen; render(); });
+    var sw = app.querySelector('[data-sos-wa]');
+    if (sw) sw.addEventListener('click', function () {
+      var send = function (loc) { window.open('https://wa.me/' + window.BRO.site.whatsapp + '?text=' + encodeURIComponent('SOS \u2013 I need help. Booking ' + b.id + (b.vehicleNo ? ' (' + b.vehicleNo + ')' : '') + '.' + (loc ? '\nMy location: ' + loc : '') + '\nLive trip: ' + location.href), '_blank'); };
+      if (navigator.geolocation) navigator.geolocation.getCurrentPosition(function (p) { send('https://maps.google.com/?q=' + p.coords.latitude.toFixed(5) + ',' + p.coords.longitude.toFixed(5)); }, function () { send(''); }, { timeout: 6000, enableHighAccuracy: true });
+      else send('');
+    });
     var sb = app.querySelector('[data-share]');
     sb.addEventListener('click', function () {
       if (navigator.share) navigator.share({ title: 'My BroDrive ride', text: shareText, url: location.href }).catch(function () { });

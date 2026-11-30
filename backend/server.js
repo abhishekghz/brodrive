@@ -16,7 +16,7 @@ var STATUSES = ['New', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled'];
 var B_COLS = ['id', 'created', 'status', 'service', 'trip', 'pickup', 'address', 'destination', 'km', 'start', 'when', 'end', 'days',
   'carId', 'carName', 'estimate', 'fareDetail', 'name', 'mobile', 'email', 'notes',
   'vehicleNo', 'driverName', 'driverPhone', 'finalFare', 'adminNotes', 'updated', 'history', 'until', 'pickupGeo', 'dropGeo',
-  'trackToken', 'driverToken', 'tripStatus', 'kmCovered', 'startedAt', 'endedAt', 'partnerId', 'partnerPayout', 'payoutStatus', 'source'];
+  'trackToken', 'driverToken', 'tripStatus', 'kmCovered', 'startedAt', 'endedAt', 'partnerId', 'partnerPayout', 'payoutStatus', 'source', 'safeHer', 'family'];
 var T_COLS = ['id', 'ts', 'lat', 'lng', 'acc', 'spd', 'phase']; // GPS points, one sheet per month: "Tracks yyMM"
 var V_COLS = ['type', 'id', 'name', 'models', 'seats', 'bags', 'trans', 'fuel', 'icon', 'image', 'active', 'sort',
   'km', 'da', 'hr', 'transfer', 'local4h', 'local8h', 'day', 'half', 'xkm', 'dep', 'age', 'cityBase', 'cityKm', 'cityMin'];
@@ -306,6 +306,12 @@ function book_(b) {
     address: str_(b.address, 250), notes: str_(b.notes, 400), source: str_(b.source, 60), history: stamp_(now) + ' – Booked on website',
     trackToken: tok_(), driverToken: tok_(), tripStatus: ''
   };
+  if (b.safeher && b.service !== 'self') { // SafeHer: live trip for family, SOS, night check-in call
+    rec.safeHer = 'Yes';
+    rec.family = String(b.family || '').split(',').map(function (x) { return String(x).replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, ''); })
+      .filter(function (x) { return /^[6-9]\d{9}$/.test(x); }).slice(0, 2).join(', ');
+    if (!rec.family) throw new Error('For SafeHer, add a family member\u2019s 10-digit mobile number.');
+  }
 
   if (b.service === 'city') {
     car = pick_(cat.cab, b.carId);
@@ -380,7 +386,7 @@ function book_(b) {
   try { mailOwnerNew_(rec); } catch (e) { console.error('owner mail failed', e); }
   var emailed = false;
   if (email) { try { mailCustomerNew_(rec); emailed = true; } catch (e) { console.error('customer mail failed', e); } }
-  return { ok: true, id: rec.id, total: rec.estimate, emailed: emailed };
+  return { ok: true, id: rec.id, total: rec.estimate, emailed: emailed, trackUrl: rec.safeHer ? trackUrl_(rec) : undefined };
 }
 
 /* ---------- Emails ---------- */
@@ -398,6 +404,7 @@ function rowsHtml_(rec) {
     ['Vehicle no.', esc_(rec.vehicleNo)], ['Driver', esc_(rec.driverName) + (rec.driverPhone ? ' · ' + esc_(rec.driverPhone) : '')],
     ['Customer', esc_(rec.name) + ' · ' + esc_(rec.mobile) + (rec.email ? ' · ' + esc_(rec.email) : '')],
     ['Notes', esc_(rec.notes)],
+    ['SafeHer', rec.safeHer === 'Yes' ? 'Yes \u2013 live trip for family (' + esc_(rec.family) + '), SOS, night check-in call' : ''],
     ['Live tracking', rec.trackToken && ['Cancelled', 'Completed'].indexOf(rec.status) < 0 ? '<a href="' + trackUrl_(rec) + '">Track this ride live</a>' : ''],
     ['Km covered', rec.kmCovered ? esc_(rec.kmCovered) + ' km' : '']
   ];
@@ -712,7 +719,7 @@ function track_(p) {
   var asDriver = p.k === bk._d, st = trackState_(bk.id), after = Number(p.after) || 0;
   var b = {};
   ['id', 'service', 'trip', 'pickup', 'destination', 'pickupGeo', 'dropGeo', 'start', 'end', 'carName', 'vehicleNo',
-    'driverName', 'driverPhone', 'status', 'tripStatus', 'kmCovered'].forEach(function (k) { b[k] = bk[k]; });
+    'driverName', 'driverPhone', 'status', 'tripStatus', 'kmCovered', 'safeHer'].forEach(function (k) { b[k] = bk[k]; });
   b.firstName = String(bk.name).split(' ')[0];
   if (asDriver) { b.customerName = bk.name; b.customerMobile = bk.mobile; b.address = bk.address; }
   return { ok: true, role: asDriver ? 'driver' : 'customer', booking: b, phone: DEFAULTS.phone,

@@ -45,3 +45,11 @@ body.trk{display:flex;flex-direction:column;min-height:100%;background:var(--pap
 .pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .pin.a{background:#16A34A}.pin.b{background:#C2410C}
 .leaflet-container{font:inherit}
+
+.sh-tag{display:inline-block;margin:6px 0 2px;background:#FCE4EC;color:#8F1A45;font-weight:700;font-size:.85rem;border-radius:999px;padding:5px 12px}
+.sos{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px 14px;border:1.5px solid #F3C3D4;background:#FFF5F8;border-radius:16px}
+.sos b{color:#8F1A45}.sos small{display:block;color:#5C6578;font-size:.85rem}
+.sos-btn{flex:none;width:62px;height:62px;border-radius:50%;border:0;background:#D62B2B;color:#fff;font:800 1rem var(--display,inherit);letter-spacing:.06em;box-shadow:0 0 0 6px rgba(214,43,43,.18);cursor:pointer}
+.sos-panel{display:grid;gap:8px;margin-top:10px}
+.sos-panel.is-hidden{display:none}
+.sos-112{background:#D62B2B;color:#fff}

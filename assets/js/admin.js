@@ -12,6 +12,8 @@
   const ICONS = ['hatch', 'sedan', 'suv', 'jeep', 'van'], BIKE_ICONS = ['scooter', 'bike'];
   const isBikeV = v => !!v && v.type === 'self' && BIKE_ICONS.includes(v.icon);
   const isRent = s => s === 'Self drive' || s === 'Bike rental';
+  const nightRide = b => { const h = Number((String(b.when || '').match(/ (\d{1,2}):/) || [])[1]); return isFinite(h) && (h >= 21 || h < 6); };
+  const shPill = b => b.safeHer === 'Yes' ? `<span class="pill s-sh">SafeHer${nightRide(b) ? ' · night check-in' : ''}</span>` : '';
   const vLabel = v => v.type === 'cab' ? 'Cab' : isBikeV(v) ? 'Bike' : 'Self drive';
   const TZ = 'Asia/Kolkata';
   const PHONE = String(B.site.phone || '').replace(/^\+91/, '+91 ');
@@ -150,7 +152,7 @@
     $('[data-bookings]').innerHTML = list.map(b => `<tr data-id="${esc(b.id)}" tabindex="0">
       <td data-label="Booking"><b>${esc(b.id)}</b><small>${esc(b.created)}</small></td>
       <td data-label="Customer"><b>${esc(b.name)}</b><small>${esc(b.mobile)}</small></td>
-      <td data-label="Service">${esc(b.service)}<small>${esc(b.trip)}</small></td>
+      <td data-label="Service">${esc(b.service)} ${shPill(b)}<small>${esc(b.trip)}</small></td>
       <td data-label="Trip / car">${esc(b.pickup)}${b.destination ? ' → ' + esc(b.destination) : ''}<small>${esc(b.carName)}${b.vehicleNo ? ' · <span class="reg">' + esc(b.vehicleNo) + '</span>' : ''}</small></td>
       <td data-label="Pickup time">${esc(b.start)}</td>
       <td data-label="Fare" class="num"><b>${inr(fare(b))}</b><small>${b.finalFare ? 'final' : 'estimate'}</small></td>
@@ -239,13 +241,15 @@
       ${b.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(b.email)}?subject=${encodeURIComponent('Your BroDrive booking ' + b.id)}">Email</a>` : ''}
       ${mapLink(b) ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(mapLink(b))}">Route map</a>` : ''}
       <a class="btn btn-ghost btn-sm" data-track target="_blank" rel="noopener" href="${esc(trackUrl(b))}">Live tracking</a>
+      ${b.safeHer === 'Yes' ? String(b.family || '').split(',').map(f => f.trim()).filter(Boolean).map((f, i) => `<a class="btn btn-ghost btn-sm sh-btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(f)}?text=${encodeURIComponent('BroDrive SafeHer: ' + String(b.name).split(' ')[0] + '\u2019s ride ' + b.id + ' – track it live here: ' + trackUrl(b))}">Live link to family ${i + 1}</a>`).join('') : ''}
       <button type="button" class="btn btn-ghost btn-sm" data-driver-wa>Send driver link</button>
       <button type="button" class="btn btn-ghost btn-sm" data-driver-copy>Copy driver link</button>`;
     if (!b.trackToken || !b.driverToken) call('links', { id: b.id }).then(j => { b.trackToken = j.trackToken; b.driverToken = j.driverToken; const a = $('[data-track]'); if (a) a.href = trackUrl(b); }).catch(() => { });
     const rows = [['Customer', `${b.name}\n${b.mobile}${b.email ? '\n' + b.email : ''}`], ['Service', b.service], ['Trip', b.trip],
       ['Pickup', b.pickup], ['Address', b.address], ['Drop', b.destination ? `${b.destination}${b.km ? ' (~' + b.km + ' km)' : ''}` : (isRent(b.service) ? b.km : '')],
       ['Pickup time', b.start], ['Return', b.end], ['Car type', b.carName], ['Estimate', inr(Number(b.estimate) || 0)],
-      ['Fare breakdown', b.fareDetail], ['Customer notes', b.notes], ['Came from', b.source]];
+      ['Fare breakdown', b.fareDetail], ['Customer notes', b.notes], ['Came from', b.source],
+      ['SafeHer', b.safeHer === 'Yes' ? 'Yes – family ' + b.family + (nightRide(b) ? '\nNight ride: call the customer during the trip to check in' : '') : '']];
     $('[data-b-details]').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v).replace(/\n/g, '<br>')}</dd>`).join('');
     FIELDS_B.forEach(k => { bf[k].value = b[k] ?? ''; });
     if (!bf.payoutStatus.value) bf.payoutStatus.value = 'Pending';

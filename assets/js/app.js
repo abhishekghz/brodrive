@@ -123,9 +123,25 @@
   }
 
   /* ---------- Submit booking to the API (falls back to WhatsApp) ---------- */
+  /* SafeHer: show family fields when ticked */
+  document.addEventListener('change', function (ev) {
+    var c = ev.target; if (!c || c.name !== 'safeher') return;
+    var box = c.closest('.sh-box'), fam = box && $('[data-fam]', box); if (fam) fam.classList.toggle('is-hidden', !c.checked);
+    if (c.checked && box) { var f1 = box.querySelector('input[name=fam1]'); if (f1) setTimeout(function () { f1.focus(); }, 50); }
+  });
+  function mob10(v) { v = String(v || '').replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, ''); return /^[6-9]\d{9}$/.test(v) ? v : ''; }
   function submitBooking(form, payload, waMsg, summary) {
     var btn = $('button[type=submit]', form), err = $('.book-error', form);
     err.textContent = '';
+    var sh = form.elements.safeher;
+    if (sh && sh.checked) {
+      var f1 = mob10(form.elements.fam1.value), f2 = mob10(form.elements.fam2.value);
+      form.elements.fam1.closest('.fld').classList.toggle('invalid', !f1);
+      if (!f1) { err.textContent = 'For SafeHer, add a family member\u2019s 10-digit mobile number.'; form.elements.fam1.focus(); return; }
+      payload.safeher = 1; payload.family = [f1, f2].filter(Boolean).join(',');
+      waMsg += '\nSafeHer ride: Yes (family: ' + payload.family.replace(',', ', ') + ')';
+      summary = summary.concat([['SafeHer', 'On \u2013 ' + payload.family.split(',').length + ' family contact' + (f2 ? 's' : '')]]);
+    }
     if (!API) { openWhatsApp(waMsg); return; }
     btn.disabled = true; var label = btn.innerHTML; btn.textContent = 'Booking…';
     payload.action = 'book';
@@ -158,6 +174,9 @@
       '<li><span>Estimated fare</span><span><b>' + inr(j.total) + '</b></span></li></ul>' +
       '<div class="book-actions"><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + B.site.whatsapp + '?text=' +
       encodeURIComponent('Hi BroDrive! My booking ID is ' + j.id + '.') + '">WhatsApp us</a><button type="button" class="btn btn-ghost" data-again>New booking</button></div>' +
+      (payload.safeher && j.trackUrl ? '<div class="sh-done"><b>SafeHer is on</b><p>Send your live trip link to your family now. It starts moving as soon as your driver sets off.</p><div class="sh-btns">' +
+        payload.family.split(',').map(function (f, i) { return '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/91' + f + '?text=' +
+          encodeURIComponent('Hi! I\u2019ve booked a BroDrive ride (' + j.id + '). Track my ride live here: ' + j.trackUrl) + '">Send to family ' + (i + 1) + ' (\u2022\u2022' + f.slice(-4) + ')</a>'; }).join('') + '</div></div>' : '') +
       '<p class="share-line">Know someone who travels? <a href="https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT + ' https://brodrive.in/?ref=share') + '" data-share>Share BroDrive with a friend</a></p>';
     form.hidden = true;
     form.parentNode.insertBefore(done, form.nextSibling);

@@ -105,6 +105,24 @@ p{margin:0 0 1em}
 .book-opts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .book-opts button:focus-visible{outline:3px solid var(--amber-2)}
 .seg.trip-seg{display:none}
+/* SafeHer */
+.sh-box{border:1.5px solid #F3C3D4;background:#FFF5F8;border-radius:16px;padding:12px 14px}
+.sh-chk{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+.fld .sh-chk input{width:22px;height:22px;min-height:0;padding:0;margin-top:6px;flex:none;appearance:auto;-webkit-appearance:checkbox;accent-color:#C2255C}
+.sh-ic{flex:none;width:34px;height:34px;border-radius:10px;background:#C2255C;color:#fff;display:grid;place-items:center}.sh-ic svg{width:20px;height:20px}
+.sh-chk b{font:700 1rem var(--display);color:#8F1A45}
+.sh-chk em{font-style:normal;font-size:.7rem;font-weight:800;letter-spacing:.04em;background:#C2255C;color:#fff;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px;text-transform:uppercase}
+.sh-chk small{display:block;color:var(--muted);font-size:.82rem;line-height:1.35;margin-top:3px}
+.sh-fam{margin-top:12px}
+.sh-done{margin:14px 0 4px;border:1.5px solid #F3C3D4;background:#FFF5F8;border-radius:14px;padding:12px 14px}
+.sh-done b{color:#8F1A45}.sh-done p{margin:4px 0 10px;font-size:.9rem;color:var(--muted)}
+.sh-btns{display:flex;flex-wrap:wrap;gap:8px}
+.sh-band{background:linear-gradient(135deg,#FFF5F8,#FFFDF6);padding:64px 0}
+.sh-band .kicker{color:#C2255C}
+.sh-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:8px}
+.sh-card{background:#fff;border:1px solid #F3D3DE;border-radius:18px;padding:18px;box-shadow:var(--shadow-sm)}
+.sh-card .sh-ic{margin-bottom:10px}.sh-card h3{font-size:1.05rem;margin:0 0 6px}.sh-card p{margin:0;color:var(--muted);font-size:.92rem}
+.sh-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .fld .chk input{width:20px;height:20px;min-height:0;padding:0;flex:none;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--ink)}
 .hourly-note{margin:0;font-size:.88rem;color:var(--muted);background:var(--amber-soft);border-radius:var(--radius-sm);padding:10px 12px}
 .hourly-note.is-hidden{display:none}

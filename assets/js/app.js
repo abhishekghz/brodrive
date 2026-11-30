@@ -77,7 +77,22 @@
       '<ul class="est-lines">' + li + '</ul>' + (res.note ? '<p class="est-note">' + esc(res.note) + '</p>' : '');
   }
 
+  /* Google Ads conversions: booking, WhatsApp chat, phone call (labels set in tools/build.py) */
+  function conv(kind, value) {
+    var to = B.site.ads && B.site.ads[kind];
+    if (!to || typeof window.gtag !== 'function') return;
+    var p = { send_to: to, currency: 'INR' };
+    if (value) p.value = Math.round(value);
+    window.gtag('event', 'conversion', p);
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href');
+    if (/^tel:/.test(h)) conv('call');
+    else if (/wa\.me\/\d/.test(h)) conv('whatsapp');
+  }, true);
   function openWhatsApp(msg) {
+    conv('whatsapp');
     var url = 'https://wa.me/' + B.site.whatsapp + '?text=' + encodeURIComponent(msg);
     var w = window.open(url, '_blank', 'noopener');
     if (!w) location.href = url;
@@ -132,6 +147,7 @@
   }
 
   function showDone(form, j, payload, waMsg, summary) {
+    conv('booking', form._res && !form._res.error ? form._res.total : 0);
     var done = document.createElement('div');
     done.className = 'book-done';
     done.setAttribute('tabindex', '-1');

@@ -104,6 +104,8 @@ p{margin:0 0 1em}
 .book-opts button{border:1.5px solid var(--line);background:#FAFAF7;color:var(--text);border-radius:999px;padding:10px 8px;font:600 .9rem/1.15 var(--font);cursor:pointer;min-height:44px}
 .book-opts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .book-opts button:focus-visible{outline:3px solid var(--amber-2)}
+.book-opts button.soon{cursor:not-allowed;border-style:dashed;background:transparent;color:var(--muted,#5C6578);padding:6px 8px}
+.book-opts button.soon small{display:block;font:700 .64rem/1.2 var(--font);text-transform:uppercase;letter-spacing:.04em;color:#B45309;margin-top:2px}
 .seg.trip-seg{display:none}
 /* SafeHer */
 .sh-box{border:1.5px solid #F3C3D4;background:#FFF5F8;border-radius:16px;padding:12px 14px}
@@ -188,6 +190,9 @@ section{padding:64px 0}
 .mode .go{margin-top:auto;font-weight:700}
 .mode .car-art{position:absolute;right:-14px;bottom:-6px;width:190px;opacity:.18}
 .mode.amber .car-art{opacity:.22;color:var(--ink)}
+.mode.is-soon{opacity:.78}
+.mode .soon-tag{align-self:flex-start;background:var(--amber);color:var(--ink);font:700 .72rem/1 var(--font);text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;border-radius:999px;margin-bottom:12px}
+.soon-note{background:#FFF7E6;border:1px solid #F5C46B;border-radius:12px;padding:12px 16px;margin-top:12px;color:var(--text)}
 
 /* Fleet cards */
 .fleet{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}

@@ -467,8 +467,10 @@
     var OPTS = { city: ['cab', 'city'], oneway: ['cab', 'cab', 'oneway'], round: ['cab', 'cab', 'round'],
       car: ['rent', 'self', 'car'], bike: ['rent', 'self', 'bike'], hourly: ['rent', 'cab', 'local'] };
     var modes = $$('[data-mode]', root), optBtns = $$('[data-opt]', root), optRows = $$('[data-opts]', root), panes = $$('[data-pane]', root);
-    var lastOpt = { cab: 'city', rent: 'car' };
+    var hasCity = !!$('[data-pane="city"]', root);
+    var lastOpt = { cab: hasCity ? 'city' : 'oneway', rent: 'car' };
     function choose(opt, init) {
+      if (!OPTS[opt] || (opt === 'city' && !hasCity)) opt = hasCity ? 'city' : 'oneway';
       var o = OPTS[opt] || OPTS.city, mode = o[0], pane = o[1];
       lastOpt[mode] = opt; root._opt = opt;
       modes.forEach(function (m) { m.setAttribute('aria-selected', m.getAttribute('data-mode') === mode ? 'true' : 'false'); });
@@ -664,7 +666,8 @@
       var parts = btn.getAttribute('data-pick').split(':');
       w._show(parts[0], parts[1]);
       var form = $('[data-pane="' + parts[0] + '"]', w);
-      if (form && form.elements.car) form.elements.car.value = parts[1];
+      if (!form) return w.scrollIntoView({ behavior: 'smooth' });
+      if (form.elements.car) form.elements.car.value = parts[1];
       var dest = btn.getAttribute('data-dest');
       if (dest && form.elements.dest) form.elements.dest.value = dest;
       if (parts[0] === 'cab' && w._calcCab) w._calcCab();

@@ -31,6 +31,8 @@ SITE = {
     # Booking API (Google Apps Script web app URL, ends in /exec). Empty = bookings go to WhatsApp only.
     "api_url": "https://script.google.com/macros/s/AKfycbx5F5h5NdYemh2XKxioPfUYMlMTSn68DSVLFpXfxq2nZSmlhYyvwT7_o99uAHMBH2gq/exec",
     "email": "",                          # optional, e.g. "book@brodrive.in"
+    "bookings_email": "info@brodrive.in", # every new booking is also emailed here
+    "city_ride": False,                   # False = City Ride shows "Coming soon" and the cab box opens on outstation
     "street": "",                         # optional office address, e.g. "SCO 12, Sector 22-C"
     "city": "Chandigarh",
     "region": "Chandigarh",
@@ -296,6 +298,7 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     Cab: city, oneway, round.  Rent: car (self drive), bike (self drive), hourly (car with driver)."""
     if not opt:
         opt = {"city": "city", "self": "bike" if is_bike(SELF.get(self_car, {})) else "car"}.get(tab) or {"local": "hourly", "round": "round"}.get(trip, "oneway")
+    if opt == "city" and not SITE["city_ride"]: opt = "oneway"
     mode = "rent" if opt in ("car", "bike", "hourly") else "cab"
     self_kind = "bike" if opt == "bike" else "car"
     self_list = SELF_BIKES if self_kind == "bike" else SELF_CARS
@@ -316,12 +319,12 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     def chk(v): return " checked" if v == trip else ""
     global _UID
     _UID += 1; uid = _UID
-    return f'''<div class="book-card" id="book" data-booking data-opt-default="{opt}">
+    html = f'''<div class="book-card" id="book" data-booking data-opt-default="{opt}">
   <div class="book-modes" role="tablist" aria-label="What do you need?">
-    <button type="button" role="tab" data-mode="cab" aria-selected="{"true" if mode == "cab" else "false"}">{car_svg("sedan")}<span>Book a Cab<small>With driver</small></span></button>
+    <button type="button" role="tab" data-mode="cab" aria-selected="{"true" if mode == "cab" else "false"}">{car_svg("sedan")}<span>{"Book a Cab<small>With driver</small>" if SITE["city_ride"] else "Outstation Cab<small>One way · Round trip</small>"}</span></button>
     <button type="button" role="tab" data-mode="rent" aria-selected="{"true" if mode == "rent" else "false"}">{KEY_ICON}<span>Rent<small>Car or bike · Chandigarh</small></span></button>
   </div>
-  <div class="book-opts" data-opts="cab" role="group" aria-label="Cab options"{"" if mode == "cab" else " hidden"}>{btn("city", "City Ride")}{btn("oneway", "One Way")}{btn("round", "Round Trip")}</div>
+  <div class="book-opts" data-opts="cab" role="group" aria-label="Cab options"{"" if mode == "cab" else " hidden"}>{btn("city", "City Ride") + btn("oneway", "One Way") + btn("round", "Round Trip") if SITE["city_ride"] else btn("oneway", "One Way") + btn("round", "Round Trip") + SOON_BTN}</div>
   <div class="book-opts" data-opts="rent" role="group" aria-label="Rental options"{"" if mode == "rent" else " hidden"}>{btn("car", "Self-drive Car")}{btn("bike", "Bike / Scooty")}{btn("hourly", "Car + Driver")}</div>
   <form class="book-pane" data-pane="city"{hid("city")} novalidate>
     <div class="city-map" data-map role="application" aria-label="Map – tap to set pickup, then drop"><p class="map-hint">Loading map…</p></div>
@@ -402,7 +405,11 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     <p class="fineprint" data-kind-text="Pickup &amp; return in Chandigarh only. Original driving licence + Aadhaar required. Fuel not included. Refundable deposit collected at pickup.|Pickup &amp; return in Chandigarh only. Original two-wheeler driving licence + Aadhaar required. Helmet compulsory. Fuel not included. Refundable deposit collected at pickup.">{"Pickup &amp; return in Chandigarh only. Original two-wheeler driving licence + Aadhaar required. Helmet compulsory. Fuel not included. Refundable deposit collected at pickup." if self_kind == "bike" else "Pickup &amp; return in Chandigarh only. Original driving licence + Aadhaar required. Fuel not included. Refundable deposit collected at pickup."}</p>
   </form>
 </div>'''
+    if not SITE["city_ride"]:  # city rides are 'coming soon': drop the map pane entirely
+        html = re.sub(r'\n  <form class="book-pane" data-pane="city".*?</form>', '', html, count=1, flags=re.S)
+    return html
 
+SOON_BTN = '<button type="button" class="soon" disabled title="City rides inside the tricity are coming soon">City Ride<small>Coming soon</small></button>'
 _UID = 0
 
 def cab_cards(p, dest=None):
@@ -930,19 +937,19 @@ def build_home():
   <div>
     <div class="eyebrow">Chandigarh<i></i>Panchkula<i></i>Mohali<i></i>Punjab<i></i>Haryana</div>
     <h1>Cab Service &amp; <em>Self-Drive</em> Car Rental in Chandigarh</h1>
-    <p class="lead">City rides across the tricity, one-way &amp; round-trip outstation cabs, airport transfers and self-drive cars — instant fares, online booking and a bro on call 24×7.</p>
+    <p class="lead">{"City rides across the tricity, one-way" if SITE["city_ride"] else "One-way"} &amp; round-trip outstation cabs, airport transfers, self-drive cars and bikes — instant fares, online booking and a bro on call 24×7.</p>
     {chips()}
-    <div class="hero-cta"><a class="btn btn-primary" href="#book">Get instant fare</a><a class="btn btn-ghost" href="{wa()}" rel="noopener">{ICONS["wa"]}Chat on WhatsApp</a></div>
+    <div class="hero-cta"><a class="btn btn-primary" href="#book">{"Get instant fare" if SITE["city_ride"] else "Book an outstation cab"}</a><a class="btn btn-ghost" href="{wa()}" rel="noopener">{ICONS["wa"]}Chat on WhatsApp</a></div>
   </div>
   {booking()}
 </div></section>
 
 <section><div class="container">
-  <div class="sec-head"><span class="kicker">Three ways to ride</span><h2>Across town, out of town, or behind the wheel</h2><p>Book a city ride inside the tricity, a chauffeur-driven outstation cab anywhere in Punjab, Haryana &amp; Himachal – or drive yourself with a self-drive car from Chandigarh.</p></div>
+  <div class="sec-head"><span class="kicker">Three ways to ride</span><h2>Across town, out of town, or behind the wheel</h2><p>{"Book a city ride inside the tricity" if SITE["city_ride"] else "City rides inside the tricity are coming soon. Today, book"} a chauffeur-driven outstation cab anywhere in Punjab, Haryana &amp; Himachal – or drive yourself with a self-drive car from Chandigarh.</p></div>
   <div class="modes">
-    <a class="mode light" href="{p}local-taxi-chandigarh/"><h3>City Ride</h3><p>Point-to-point rides in Chandigarh, Mohali, Panchkula &amp; Zirakpur.</p>
+    <a class="mode light{"" if SITE["city_ride"] else " is-soon"}" href="{p}local-taxi-chandigarh/">{"" if SITE["city_ride"] else '<span class="soon-tag">Coming soon</span>'}<h3>City Ride</h3><p>Point-to-point rides in Chandigarh, Mohali, Panchkula &amp; Zirakpur.</p>
       <ul><li>Pin pickup &amp; drop on the map</li><li>Instant fare, ride now or later</li><li>No app download needed</li></ul>
-      <span class="go">From {inr(min(c["cityMin"] for c in CAB_CARS if c.get("cityKm")))} →</span>{car_svg("hatch", "car-art")}</a>
+      <span class="go">{"From " + inr(min(c["cityMin"] for c in CAB_CARS if c.get("cityKm"))) + " →" if SITE["city_ride"] else "Launching soon →"}</span>{car_svg("hatch", "car-art")}</a>
     <a class="mode dark" href="{p}car-rental-with-driver/"><h3>Outstation Cabs</h3><p>Hatchbacks to Tempo Travellers with experienced drivers.</p>
       <ul><li>One way &amp; round trip outstation</li><li>Local 4 hr / 8 hr packages</li><li>Airport &amp; railway transfers</li></ul>
       <span class="go">From ₹{CHEAP_CAB["km"]}/km →</span>{car_svg("sedan", "car-art")}</a>
@@ -1194,7 +1201,8 @@ def build_service(sv):
         else:
             cards = cab_cards(p).replace('<div class="fleet">', '<div class="fleet">', 1)
         others = "".join(f'<li><a href="{p}{x["slug"]}/">{x["short"]}</a></li>' for x in SERVICES if x is not sv)
-        return hero_small(p, [re.sub("<[^>]+>", "", sv["h1"]).replace("&amp;", "&")], sv["h1"], sv["lead"],
+        lead = "City rides inside the tricity are <b>coming soon</b>. Till then, book a one-way or round-trip outstation cab below, or a car with driver by the hour." if c == "city" and not SITE["city_ride"] else sv["lead"]
+        return hero_small(p, [re.sub("<[^>]+>", "", sv["h1"]).replace("&amp;", "&")], sv["h1"], lead,
                           (lambda h: h.replace('name="safeher">', 'name="safeher" checked>').replace("sh-fam is-hidden", "sh-fam") if sv.get("safeher") else h)(booking(tab=sv["tab"], dest=sv.get("dest"), cab_car=sv.get("cab_car", "sedan"), self_car=sv.get("self_car", "sedan"))),
                           badges=["Price shown before you book", "12-hr & daily plans", "Pickup in Chandigarh", "24×7 support"] if c == "bike" else
                                  (["Free with every cab", "Live trip for family", "SOS button", "Night check-in call"] if sv.get("safeher") else None)) + f"""
@@ -1205,7 +1213,7 @@ def build_service(sv):
     <a class="btn btn-wa" href="{wa()}" rel="noopener" style="width:100%">{ICONS["wa"]}WhatsApp {e(SITE["phone_display"])}</a></aside>
 </div></section>
 {safeher_band(p, False) if sv.get("safeher") else ""}
-<section><div class="container"><div class="sec-head"><h2>Prices</h2></div>{cards}</div></section>
+<section><div class="container"><div class="sec-head"><h2>Prices</h2>{'<p class="soon-note"><b>City rides are coming soon.</b> These are the planned fares. Till then, book an outstation cab or a car with driver by the hour from the form above, or call us.</p>' if c == "city" and not SITE["city_ride"] else ""}</div>{cards}</div></section>
 {"" if sv.get("trips") is False else f'<section class="bg-white"><div class="container"><div class="sec-head"><h2>Popular trips from Chandigarh</h2></div>{routes_grid(p, ["Shimla", "Kasauli", "Manali", "Delhi", "Amritsar", "Haridwar"])}</div></section>'}
 <section><div class="container"><div class="sec-head"><h2>FAQs</h2></div>{faq_html(sv["faqs"])}
   <h3 style="margin-top:36px">More from BroDrive</h3><ul class="pill-list">{others}</ul></div></section>
@@ -1287,7 +1295,7 @@ def build_backend():
     """backend/Code.gs = shared fare engine + API + default fleet. Paste this single file into Apps Script."""
     fare = open(os.path.join(ROOT, "assets", "js", "fare.js"), encoding="utf-8").read()
     server = open(os.path.join(ROOT, "backend", "server.js"), encoding="utf-8").read()
-    defaults = dict(DEFAULTS, phone=SITE["phone_display"], siteUrl=SITE["base_url"], instagram=SITE["instagram"], facebook=SITE["facebook"])
+    defaults = dict(DEFAULTS, phone=SITE["phone_display"], siteUrl=SITE["base_url"], instagram=SITE["instagram"], facebook=SITE["facebook"], bookingsEmail=SITE["bookings_email"])
     out = ("/* GENERATED by tools/build.py – edit backend/server.js or assets/js/fare.js, then rebuild. */\n\n"
            + server + "\n\n/* ---------- Shared fare engine (assets/js/fare.js) ---------- */\n" + fare
            + "\n/* ---------- Default fleet & rules (seeded on first run) ---------- */\nvar DEFAULTS = "

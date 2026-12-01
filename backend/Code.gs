@@ -428,7 +428,7 @@ function wrap_(title, inner) {
 
 function mailOwnerNew_(rec) {
   MailApp.sendEmail({
-    to: ownerEmail_(), name: 'BroDrive Website', replyTo: rec.email || undefined,
+    to: ownerEmail_(), cc: bookingsCc_(), name: 'BroDrive Website', replyTo: rec.email || undefined,
     subject: 'New booking ' + rec.id + ' – ' + rec.name + ' – ' + rec.service + ' – ' + rec.start,
     htmlBody: wrap_('New booking received', '<p>Call the customer to confirm, then update the status in the admin panel.</p>' +
       (rec.source ? '<p>Came from: <b>' + esc_(rec.source) + '</b></p>' : '') + rowsHtml_(rec) +
@@ -936,6 +936,10 @@ function hav_(a, b) {
 }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function ownerEmail_() { return prop_('OWNER_EMAIL') || Session.getEffectiveUser().getEmail(); }
+function bookingsCc_() { // BOOKINGS_EMAIL script property overrides the site default (info@brodrive.in)
+  var cc = prop_('BOOKINGS_EMAIL') || DEFAULTS.bookingsEmail || '';
+  return cc && cc.toLowerCase() !== String(ownerEmail_()).toLowerCase() ? cc : undefined;
+}
 function pick_(list, id) {
   for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
   throw new Error('That vehicle is no longer available. Please refresh and choose again.');
@@ -1363,5 +1367,6 @@ var DEFAULTS = {
  "phone": "+91 62021 23608",
  "siteUrl": "https://brodrive.in",
  "instagram": "https://www.instagram.com/brodrive.in/",
- "facebook": "https://www.facebook.com/brodrive.in/"
+ "facebook": "https://www.facebook.com/brodrive.in/",
+ "bookingsEmail": "info@brodrive.in"
 };

@@ -51,6 +51,7 @@ function doGet(e) {
   var a = (e && e.parameter && e.parameter.action) || '';
   try {
     if (a === 'catalog') return json_(catalog_());
+    if (a === 'controlAccess') return json_(controlAccess_(b));
     if (a === 'track') return json_(track_(e.parameter));
     return json_({ ok: true, service: 'BroDrive API' });
   } catch (x) { return json_({ ok: false, error: msg_(x) }); }
@@ -933,6 +934,27 @@ function hav_(a, b) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+/* ---------- BroDrive Control: someone asked for team access ----------
+   The request itself lives in Firestore (accessRequests); this only emails the owner.
+   Anyone can call it, so it is rate-limited and never grants anything. */
+function controlAccess_(b) {
+  var name = str_(b.name, 80), email = str_(b.email, 120).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Bad request');
+  var cache = CacheService.getScriptCache(), all = Number(cache.get('ca:all') || 0);
+  if (all >= 10 || cache.get('ca:' + email)) return { ok: true };
+  cache.put('ca:all', String(all + 1), 3600);
+  cache.put('ca:' + email, '1', 21600);
+  MailApp.sendEmail({
+    to: ownerEmail_(), name: 'BroDrive Control', subject: 'Approve? ' + (name || email) + ' wants to open BroDrive Control',
+    htmlBody: wrap_('Someone asked for Control access',
+      '<p><b>' + esc_(name || 'No name') + '</b><br>' + esc_(email) + '</p>' +
+      '<p>They signed in with Google and are waiting. Nothing is opened until you approve them.</p>' +
+      '<p><a href="https://brodrive.in/control/#/team">Open Control → Team to approve or reject</a></p>' +
+      '<p style="color:#5B6B69;font-size:13px">If you don’t know this person, reject the request.</p>')
+  });
+  return { ok: true };
+}
+
 function ownerEmail_() { return prop_('OWNER_EMAIL') || Session.getEffectiveUser().getEmail(); }
 function bookingsCc_() { // BOOKINGS_EMAIL script property overrides the site default (info@brodrive.in)
   var cc = prop_('BOOKINGS_EMAIL') || DEFAULTS.bookingsEmail || '';

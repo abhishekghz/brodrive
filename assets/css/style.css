@@ -197,7 +197,7 @@ section{padding:64px 0}
 .mode .car-art{position:absolute;right:-14px;bottom:-6px;width:190px;opacity:.18}
 .mode.accent .car-art{opacity:.22;color:var(--ink)}
 .mode.is-soon{opacity:.78}
-.mode .soon-tag{align-self:flex-start;background:var(--bloom);color:#fff;font:700 .72rem/1 var(--font);text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;border-radius:999px;margin-bottom:12px}
+.mode .soon-tag,.t-city .soon-tag{align-self:flex-start;background:var(--bloom);color:#fff;font:700 .72rem/1 var(--font);text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;border-radius:999px;margin-bottom:12px}
 .soon-note{background:#EEF8F6;border:1px solid #8ADCCB;border-radius:12px;padding:12px 16px;margin-top:12px;color:var(--text)}
 
 /* Fleet cards */
@@ -436,3 +436,159 @@ td small{color:var(--muted);display:block}
   .rv{opacity:1;transform:none;transition:none}
   .car:hover,.feature:hover,.mode:hover,.car:hover .car-ico svg,.mode:hover .car-art{transform:none}
 }
+
+/* ---------- Ideas pass: pill header, trust strip, trip bento, fleet filter, statement, self-drive rules, FAQ, CTA ---------- */
+/* Header turns into a floating pill once you scroll (desktop) */
+@media(min-width:961px){
+  .site-header{transition:background .3s ease,border-color .3s ease}
+  .site-header .hdr{transition:max-width .35s ease,margin .35s ease,padding .35s ease,background .3s ease,border-radius .35s ease,box-shadow .3s ease,height .35s ease}
+  .site-header.float{background:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+  .site-header.float .hdr{pointer-events:auto;max-width:1080px;margin:10px auto 0;height:58px;padding:0 8px 0 18px;background:rgba(6,42,40,.9);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border:1px solid rgba(255,255,255,.09);border-radius:999px;box-shadow:0 18px 40px -18px rgba(6,42,40,.6)}
+  .site-header.float .brand svg{width:34px;height:34px}.site-header.float .brand-word{font-size:1.35rem}
+}
+
+/* Trust strip under the fares ticker */
+.trust{background:#fff;border-bottom:1px solid var(--line)}
+.trust-row{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 18px;padding-top:18px;padding-bottom:18px}
+@media(min-width:900px){.trust-row{grid-template-columns:repeat(4,1fr)}}
+.trust-i{display:flex;gap:12px;align-items:center}
+.trust-i .ic{width:40px;height:40px;border-radius:12px;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;flex:none}
+.trust-i .ic svg{width:20px;height:20px}
+.trust-i b{display:block;font-size:.95rem;line-height:1.25}.trust-i small{color:var(--muted);font-size:.82rem}
+
+/* Every kind of trip: bento grid */
+.bento{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:640px){.bento{grid-template-columns:repeat(2,1fr)}.t-out,.t-air{grid-column:span 2}}
+@media(min-width:1000px){.bento{grid-template-columns:repeat(4,1fr);grid-template-areas:"out out self long" "out out air air" "local bike city sup"}
+  .t-out{grid-area:out}.t-self{grid-area:self}.t-long{grid-area:long}.t-air{grid-area:air}.t-local{grid-area:local}.t-bike{grid-area:bike}.t-city{grid-area:city}.t-247{grid-area:sup}}
+.tile{position:relative;overflow:hidden;border-radius:22px;padding:24px;background:#fff;border:1px solid var(--line);color:var(--text);text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:190px;transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
+a.tile:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.tile h3{font-size:1.3rem;margin:0}.tile p{margin:0;color:var(--muted);font-size:.95rem;max-width:34ch}
+.t-k{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.t-price{margin-top:auto;font-size:.95rem;color:var(--muted)}.t-price b{font:800 1.45rem var(--display);color:var(--text);letter-spacing:-.02em}
+.t-chips{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.t-chips li{font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--teal-soft);color:var(--teal-2)}
+.t-art{position:absolute;width:62%;max-width:360px;right:-6%;bottom:-4%;opacity:.95;transition:transform .5s ease}
+a.tile:hover .t-art{transform:translateX(-10px)}
+.t-out{background:radial-gradient(70% 70% at 100% 0%,rgba(94,234,212,.22),transparent 60%),var(--ink);color:#fff;border-color:var(--ink);min-height:360px;padding:30px}
+.t-out h3{font-size:clamp(1.6rem,3vw,2.3rem)}.t-out p{color:#B9D3CF;font-size:1.02rem}
+.t-out .t-k,.t-247 .t-k{color:var(--mint)}
+.t-out .t-chips{max-width:70%}.t-out .t-chips li{background:rgba(255,255,255,.08);color:#DDEFEB}
+.t-out .t-price{color:#B9D3CF}.t-out .t-price b{color:var(--mint);font-size:1.9rem}
+.t-out .t-art{color:var(--mint);width:52%}
+.t-self{background:var(--mint);border-color:var(--mint)}
+.t-self .t-k{color:var(--teal-2)}.t-self .t-chips li{background:rgba(6,42,40,.1);color:var(--ink)}.t-self .t-price{color:var(--ink)}
+.seg{display:flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px;margin:10px 0 4px}
+.seg button{flex:1;border:0;background:none;font:600 .82rem var(--font);padding:8px 6px;border-radius:999px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.t-long .t-price{margin-top:8px}.t-long .t-price small{display:block;color:var(--bloom);font-weight:700;font-size:.8rem}
+.t-long [data-tier-price]{display:inline-block;transition:transform .25s ease}
+.t-long [data-tier-price].pop{animation:pop .35s ease}
+@keyframes pop{40%{transform:scale(1.12)}}
+.t-fine{font-size:.78rem!important;margin-top:auto!important}
+.t-air{background:var(--teal-soft);border-color:#C6E9E2;display:grid;grid-template-columns:1fr;gap:18px;align-items:center}
+@media(min-width:640px){.t-air{grid-template-columns:1.1fr 1fr}}
+.air-line{position:relative;height:70px}
+.air-line .dot{position:absolute;left:0;top:22px;width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.air-line .dash{position:absolute;left:18px;right:30px;top:28px;border-top:2px dashed var(--teal)}
+.air-line .plane{position:absolute;top:14px;left:10px;color:var(--bloom);animation:fly 4.5s ease-in-out infinite}
+.air-line .plane svg{width:30px;height:30px;transform:rotate(90deg)}
+.air-line em{position:absolute;bottom:0;font:700 .78rem var(--font);font-style:normal;color:var(--muted)}
+.air-line em:first-of-type{left:0}.air-line em:last-of-type{right:0}
+@keyframes fly{0%{left:10px;opacity:0}12%{opacity:1}80%{opacity:1}100%{left:calc(100% - 34px);opacity:0}}
+.t-rows{list-style:none;padding:0;margin:auto 0 0;display:grid;gap:6px}
+.t-rows li{display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;font-size:.92rem;color:var(--muted)}.t-rows b{color:var(--text)}
+.t-bike .t-art{width:46%;right:-4%;bottom:-6%;color:var(--teal)}
+.t-city{border-style:dashed}.t-city .soon-tag{align-self:flex-start;margin-bottom:4px}
+.t-city .t-go{margin-top:auto;font-weight:700;color:var(--teal)}
+.t-247{background:var(--ink-2);border-color:var(--ink-2);color:#fff}.t-247 p{color:#B9D3CF}
+.t-big{position:absolute;right:-6px;top:-14px;font:800 5.4rem/1 var(--display);letter-spacing:-.05em;color:rgba(94,234,212,.08)}
+.t-btns{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.t-247 .btn-primary{background:var(--mint);color:var(--ink)}
+
+/* Fleet filter chips */
+.fleet-filter{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;margin-bottom:6px;scrollbar-width:none}
+.fleet-filter::-webkit-scrollbar{display:none}
+.fleet-filter button{flex:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--text);font:600 .9rem var(--font);padding:9px 14px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.fleet-filter button span{font-size:.75rem;background:var(--paper);color:var(--muted);border-radius:999px;padding:1px 8px}
+.fleet-filter button:hover{border-color:var(--teal)}
+.fleet-filter button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.fleet-filter button[aria-pressed=true] span{background:var(--mint);color:var(--ink)}
+.fleet .car.is-out{display:none}
+.fleet .car.is-in{animation:cardin .35s ease both}
+@keyframes cardin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+/* Statement with drifting icons */
+.statement{position:relative;overflow:hidden;text-align:center;background:radial-gradient(50% 60% at 50% 50%,var(--teal-soft),transparent 70%),var(--paper)}
+.statement .container{position:relative;z-index:1;max-width:900px}
+.statement h2{font-size:clamp(2rem,5.2vw,3.9rem);line-height:1.05;letter-spacing:-.04em;margin:.3em 0 .4em}
+.statement h2 em{font-style:normal;color:var(--teal)}
+.statement p{color:var(--muted);font-size:1.1rem;margin:0 auto;max-width:52ch}
+.fls{position:absolute;inset:0;pointer-events:none}
+.fl{position:absolute;display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:#fff;color:var(--teal);box-shadow:0 18px 40px -20px rgba(6,42,40,.45);animation:drift 9s ease-in-out infinite}
+.fl svg{width:34px;height:34px}
+.fl-car{left:6%;top:18%;width:84px}.fl-car svg{width:62px}
+.fl-pin{left:14%;bottom:14%;color:var(--bloom);animation-delay:-2s}
+.fl-shield{right:8%;top:14%;animation-delay:-4s}
+.fl-key{right:16%;bottom:12%;animation-delay:-1s;color:var(--ink)}
+.fl-scoot{left:44%;top:6%;width:76px;animation-delay:-6s}
+.fl-plane{right:3%;top:52%;color:var(--bloom);animation-delay:-3s}
+.fl-clock{left:2%;top:58%;animation-delay:-5s}
+.fl-scoot svg{width:56px}
+@keyframes drift{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+@media(max-width:760px){.fl{width:46px;height:46px;border-radius:14px}.fl svg{width:24px;height:24px}.fl-car{width:62px;top:4%}.fl-car svg{width:44px}.fl-pin{bottom:3%}.fl-key{bottom:3%}.fl-shield{top:4%}.fl-plane,.fl-clock{display:none}}
+.why-grid{padding-top:56px}
+
+/* Self drive: before you drive */
+.ready-grid{display:grid;gap:16px}
+@media(min-width:900px){.ready-grid{grid-template-columns:1.15fr .85fr}}
+.ready-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+.ready-card h3{margin:0 0 14px;font-size:1.2rem}
+.bring{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+@media(min-width:600px){.bring{grid-template-columns:1fr 1fr}}
+.bring li{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border-radius:16px;padding:14px}
+.bring .ic{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--mint);display:grid;place-items:center;flex:none}
+.bring .ic svg{width:20px;height:20px}
+.bring b{display:block;line-height:1.3}.bring small{color:var(--muted);font-size:.86rem}
+.ready-card.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.rules{list-style:none;margin:0;padding:0}
+.rules li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.14);font-size:.93rem}
+.rules li span{color:#B9D3CF}.rules li b{text-align:right;font-weight:600}
+.ready-link{display:inline-block;margin-top:14px;color:var(--mint);font-weight:700;text-decoration:none}
+.tiers{display:grid;gap:14px;margin-top:16px}
+@media(min-width:700px){.tiers{grid-template-columns:repeat(3,1fr)}}
+.tier{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px}
+.tier .tier-off{display:block;font:800 1.1rem var(--display);margin:4px 0 6px}
+.tier-p{font:800 2rem var(--display);letter-spacing:-.03em}.tier-p small{font:600 .9rem var(--font);color:var(--muted)}
+.tier>small{color:var(--muted);font-size:.82rem}
+.tier.best{background:var(--mint);border-color:var(--mint)}.tier.best .t-k{color:var(--teal-2)}.tier.best>small,.tier.best .tier-p small{color:var(--ink)}
+.tier-tag{position:absolute;top:-11px;right:18px;background:var(--bloom);color:#fff;font:700 .72rem var(--font);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+
+/* FAQ: numbered, round +/− */
+.faq{counter-reset:q}
+.faq details{counter-increment:q;border-radius:18px;padding:0 20px;transition:background .2s,box-shadow .2s,border-color .2s}
+.faq details[open]{background:#fff;border-color:var(--teal);box-shadow:0 14px 34px -22px rgba(6,42,40,.45)}
+.faq summary{display:flex;align-items:center;gap:14px;padding:18px 44px 18px 0}
+.faq summary::before{content:counter(q,decimal-leading-zero);flex:none;font:700 .78rem var(--display);color:var(--teal);background:var(--teal-soft);border-radius:999px;padding:4px 8px}
+.faq summary::after{content:"+";top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:500 1.2rem/1 var(--font);transition:transform .25s ease,background .2s}
+.faq details[open] summary::after{content:"+";transform:translateY(-50%) rotate(45deg);background:var(--bloom)}
+.faq details p{padding-left:46px}
+@media(max-width:560px){.faq details p{padding-left:0}}
+
+/* CTA band: dark with a moving road */
+.cta{position:relative;overflow:hidden;background:radial-gradient(60% 90% at 100% 0%,rgba(94,234,212,.25),transparent 60%),var(--ink);color:#fff;padding-bottom:52px}
+.cta h2{font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.03em}
+.cta p{color:#B9D3CF}
+.cta .btn-dark{background:var(--mint);color:var(--ink)}
+.cta .btn-ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+.cta::after{content:"";position:absolute;left:0;right:0;bottom:20px;height:4px;background:repeating-linear-gradient(90deg,var(--mint) 0 46px,transparent 46px 92px);opacity:.45;animation:road 2.2s linear infinite}
+@media(min-width:860px){.cta{padding-bottom:60px}}
+
+/* Desktop WhatsApp bubble (phones use the bottom bar) */
+.wa-float{position:fixed;right:22px;bottom:22px;z-index:55;display:none;align-items:center;gap:0;height:56px;padding:0 16px;border-radius:999px;background:var(--wa);color:#fff;text-decoration:none;font-weight:700;box-shadow:0 16px 34px -14px rgba(23,143,68,.8);transition:gap .25s ease,background .2s}
+.wa-float svg{width:26px;height:26px}
+.wa-float span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .3s ease}
+.wa-float:hover{gap:10px;background:var(--wa-2)}.wa-float:hover span{max-width:140px}
+@media(min-width:761px){.wa-float{display:inline-flex}}
+
+@media(prefers-reduced-motion:reduce){.fl,.air-line .plane,.cta::after{animation:none}.air-line .plane{left:45%}.fleet .car.is-in{animation:none}}

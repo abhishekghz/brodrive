@@ -719,7 +719,7 @@
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -8% 0px' });
-    $$('main .sec-head, .modes > *, .cars > *, .features > *, .steps > *, .routes > *, .areas > *, .faq details, .app-copy, .phones, .sh-band .container > *').forEach(function (el) {
+    $$('main .sec-head, .modes > *, .bento > *, .tiers > *, .ready-grid > *, .statement .container > *, .cars > *, .features > *, .steps > *, .routes > *, .areas > *, .faq details, .app-copy, .phones, .sh-band .container > *').forEach(function (el) {
       if (el.getBoundingClientRect().top < window.innerHeight) return; // already on screen: leave as is
       var sibs = el.parentNode ? Array.prototype.indexOf.call(el.parentNode.children, el) : 0;
       el.style.transitionDelay = Math.min(sibs, 5) * 70 + 'ms';
@@ -727,4 +727,37 @@
       io.observe(el);
     });
   }
+
+  /* Header becomes a floating pill after a little scroll (styled for desktop only) */
+  var hdrEl = document.querySelector('.site-header');
+  if (hdrEl) {
+    var onScroll = function () { hdrEl.classList.toggle('float', window.scrollY > 60); };
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+
+  /* "Keep it longer" tile: switch between 1-6 / 7+ / 30+ day prices */
+  document.querySelectorAll('.t-long .seg').forEach(function (seg) {
+    var tile = seg.closest('.t-long'), price = tile.querySelector('[data-tier-price]'), note = tile.querySelector('[data-tier-note]');
+    seg.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      price.textContent = b.getAttribute('data-price'); note.textContent = b.getAttribute('data-note');
+      price.classList.remove('pop'); void price.offsetWidth; price.classList.add('pop');
+    });
+  });
+
+  /* Fleet filter chips */
+  document.querySelectorAll('.fleet-filter').forEach(function (bar) {
+    var grid = bar.nextElementSibling; if (!grid || !grid.classList.contains('fleet')) return;
+    bar.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      var f = b.getAttribute('data-f');
+      bar.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      Array.prototype.forEach.call(grid.children, function (card) {
+        var show = f === 'all' || (f === 'auto' ? card.getAttribute('data-auto') === '1' : card.getAttribute('data-cat') === f);
+        card.classList.remove('is-in', 'rv'); card.classList.toggle('is-out', !show);
+        if (show) { void card.offsetWidth; card.classList.add('is-in'); }
+      });
+    });
+  });
 })();

@@ -355,6 +355,7 @@ def footer(p):
   </div>
   <div class="ft-bottom"><span>© <span data-year>{datetime.date.today().year}</span> BroDrive. All rights reserved.</span><span>Fares are estimates; toll, parking, state tax &amp; GST extra.</span></div>
 </div></footer>
+<a class="wa-float" href="{wa()}" rel="noopener" aria-label="Chat on WhatsApp">{ICONS["wa"]}<span>Chat with us</span></a>
 <div class="mbar"><a class="btn btn-ghost" href="{tel()}">{ICONS["phone"]}Call</a><a class="btn btn-wa" href="{wa()}" rel="noopener">{ICONS["wa"]}WhatsApp</a><a class="btn btn-primary" href="#book">Get fare</a></div>'''
 
 SHIELD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/></svg>'
@@ -498,41 +499,51 @@ def cab_cards(p, dest=None):
 </article>''')
     return '<div class="fleet">' + "".join(out) + "</div>"
 
-def self_cards(p):
-    out = []
-    for c in SELF_CARS:
-        out.append(f'''<article class="car">
+def fleet_cat(c):
+    """Filter group for the fleet chips."""
+    if is_bike(c): return "bike"
+    if str(c.get("seats", "")).startswith("7"): return "seven"
+    if c.get("icon") in ("suv", "jeep"): return "suv"
+    return "small"
+
+FLEET_CHIPS = [("all", "All"), ("small", "Hatch & sedan"), ("suv", "SUV & Thar"), ("seven", "7-seaters"), ("auto", "Automatic"), ("bike", "Bikes & scooties")]
+
+def self_card(c):
+    bike = is_bike(c)
+    auto = "1" if "auto" in c.get("trans", "").lower() else "0"
+    free = RULES["bikeKmPerDay"] if bike else RULES["selfKmPerDay"]
+    last = f'<li>{c["trans"]} · {c["fuel"]} <b>Age {c["age"]}+</b></li>' if bike else f'<li>{c["trans"]} · {c["fuel"]} <b>{c["seats"]} seats</b></li>'
+    label = ("Rent this scooty" if c.get("icon") == "scooter" else "Rent this bike") if bike else "Book self drive"
+    return f'''<article class="car" data-cat="{fleet_cat(c)}" data-auto="{auto}">
   <div class="car-ico">{car_visual(c)}</div>
   <h3>{c["name"]}</h3><div class="models">{c["models"]} or similar</div>
   <div class="price">{inr(c["day"])}<small>/24 hrs</small></div>
   <ul class="specs">
     <li>12 hrs <b>{inr(c["half"])}</b></li>
-    <li>Free km <b>{RULES["selfKmPerDay"]} km/day</b></li>
+    <li>Free km <b>{free} km/day</b></li>
     <li>Extra km <b>₹{c["xkm"]}/km</b></li>
     <li>Deposit (refundable) <b>{inr(c["dep"])}</b></li>
-    <li>{c["trans"]} · {c["fuel"]} <b>{c["seats"]} seats</b></li>
+    {last}
   </ul>
-  <a class="btn btn-primary" href="#book" data-pick="self:{c["id"]}">Book self drive</a>
-</article>''')
-    return '<div class="fleet">' + "".join(out) + "</div>"
+  <a class="btn btn-primary" href="#book" data-pick="self:{c["id"]}">{label}</a>
+</article>'''
+
+def fleet_filter(items):
+    """Chips with counts (All · Hatch & sedan · SUV · 7-seaters · Automatic · Bikes) above a fleet grid."""
+    def n(k):
+        if k == "all": return len(items)
+        if k == "auto": return sum(1 for c in items if "auto" in c.get("trans", "").lower())
+        return sum(1 for c in items if fleet_cat(c) == k)
+    chips = "".join(f'<button type="button" data-f="{k}"{" aria-pressed=\"true\"" if k == "all" else " aria-pressed=\"false\""}>{t}<span>{n(k)}</span></button>'
+                    for k, t in FLEET_CHIPS if n(k) and (k != "auto" or n(k) < len(items)))
+    return f'<div class="fleet-filter" role="group" aria-label="Filter vehicles">{chips}</div>'
+
+def self_cards(p, bikes=False, chips=False):
+    items = SELF_CARS + (SELF_BIKES if bikes else [])
+    return (fleet_filter(items) if chips else "") + '<div class="fleet">' + "".join(self_card(c) for c in items) + "</div>"
 
 def bike_cards(p):
-    out = []
-    for c in SELF_BIKES:
-        out.append(f'''<article class="car">
-  <div class="car-ico">{car_visual(c)}</div>
-  <h3>{c["name"]}</h3><div class="models">{c["models"]} or similar</div>
-  <div class="price">{inr(c["day"])}<small>/24 hrs</small></div>
-  <ul class="specs">
-    <li>12 hrs <b>{inr(c["half"])}</b></li>
-    <li>Free km <b>{RULES["bikeKmPerDay"]} km/day</b></li>
-    <li>Extra km <b>₹{c["xkm"]}/km</b></li>
-    <li>Deposit (refundable) <b>{inr(c["dep"])}</b></li>
-    <li>{c["trans"]} · {c["fuel"]} <b>Age {c["age"]}+</b></li>
-  </ul>
-  <a class="btn btn-primary" href="#book" data-pick="self:{c["id"]}">Rent this {"scooty" if c.get("icon") == "scooter" else "bike"}</a>
-</article>''')
-    return '<div class="fleet">' + "".join(out) + "</div>"
+    return '<div class="fleet">' + "".join(self_card(c) for c in SELF_BIKES) + "</div>"
 
 def safeher_band(p, link=True):
     items = [("Live trip for your family", "Your ride is shared live with up to 2 family members. They see the car move on a map – no app needed."),
@@ -998,6 +1009,107 @@ def features():
          ("spark", "One way = one way", "Pay only for the distance you travel on one-way drops – no return fare.")]
     return '<div class="features">' + "".join(f'<div class="feature"><div class="ic">{ICONS[i]}</div><h3>{t}</h3><p>{d}</p></div>' for i, t, d in f) + "</div>"
 
+TICON = {
+    "wallet": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>',
+    "undo": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>',
+    "plane": '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 15.5v-2l-8-5V3.8a1.5 1.5 0 0 0-3 0v4.7l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>',
+    "id": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M15 10h3M15 13.5h3"/></svg>',
+    "lic": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h6M7 14h10"/><circle cx="17" cy="9.5" r="1.3"/></svg>',
+    "cake": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16M5 21v-8h14v8M5 16c2 1.2 3.5 1.2 5 0s3.5-1.2 5 0 3 1.2 4 0M12 13V9M12 6.5c.8-.7.8-1.8 0-2.5-.8.7-.8 1.8 0 2.5z"/></svg>',
+}
+
+def trust_strip():
+    items = [(TICON["wallet"], "Pay after the trip", "UPI, card or cash"),
+             (TICON["undo"], "Free cancellation", "Cabs up to 6 hrs before pickup"),
+             (ICONS["user"], "Driver details first", "Name & car number before pickup"),
+             (ICONS["phone"], "A bro on call 24×7", "Call or WhatsApp, any hour")]
+    return '<div class="trust"><div class="container trust-row">' + "".join(
+        f'<div class="trust-i"><span class="ic">{i}</span><div><b>{t}</b><small>{d}</small></div></div>' for i, t, d in items) + '</div></div>'
+
+def trip_bento(p):
+    """'Every kind of trip' grid: one tile per service, sized by importance."""
+    hatch = SELF["hatch"]["day"]
+    tiers = [("1–6 days", hatch, "Standard rate"), (f"7+ days", round(hatch * (100 - RULES["disc7"]) / 100), f'{RULES["disc7"]}% off, automatically'),
+             (f"30+ days", round(hatch * (100 - RULES["disc30"]) / 100), f'{RULES["disc30"]}% off, automatically')]
+    tier_btns = "".join(f'<button type="button" data-price="{inr(v)}" data-note="{e(n)}" aria-pressed="{"true" if i == 0 else "false"}">{t}</button>' for i, (t, v, n) in enumerate(tiers))
+    out_routes = "".join(f'<li>{n}</li>' for n in ["Shimla", "Manali", "Delhi", "Amritsar", "Kasauli", "Dharamshala"])
+    models = "".join(f'<li>{m}</li>' for m in ["Swift", "Dzire", "Creta", "Thar", "XUV700", "Crysta"])
+    city_ok = SITE["city_ride"]
+    city = (f'<a class="tile t-city" href="{p}local-taxi-chandigarh/"><span class="t-k">Inside the tricity</span><h3>City Ride</h3><p>Point-to-point across Chandigarh, Mohali, Panchkula &amp; Zirakpur.</p><span class="t-go">From {inr(min(c["cityMin"] for c in CAB_CARS if c.get("cityKm")))} →</span></a>'
+            if city_ok else
+            f'<a class="tile t-city is-soon" href="{p}local-taxi-chandigarh/"><span class="soon-tag">Coming soon</span><h3>City Ride</h3><p>Point-to-point across the tricity, with our own Android &amp; iPhone apps.</p><span class="t-go">See what\'s coming →</span></a>')
+    return f'''<div class="bento">
+  <a class="tile t-out" href="{p}car-rental-with-driver/">
+    <span class="t-k">Cab with driver</span><h3>Outstation cabs</h3>
+    <p>Hatchback to Tempo Traveller, one way or round trip, with a driver who knows the hill roads.</p>
+    <ul class="t-chips">{out_routes}<li>+ anywhere in North India</li></ul>
+    <span class="t-price">From <b>₹{CHEAP_CAB["km"]}</b>/km</span>
+    {car_svg("sedan", "t-art")}
+  </a>
+  <a class="tile t-self" href="{p}self-drive-car-rental-chandigarh/">
+    <span class="t-k">Self drive · Chandigarh</span><h3>Drive it yourself</h3>
+    <ul class="t-chips">{models}</ul>
+    <span class="t-price">From <b>{inr(CHEAP_SELF["day"])}</b>/day</span>
+  </a>
+  <div class="tile t-long">
+    <span class="t-k">Self drive</span><h3>Keep it longer, pay less</h3>
+    <div class="seg" role="group" aria-label="Rental length">{tier_btns}</div>
+    <div class="t-price"><b data-tier-price>{inr(hatch)}</b>/day <small data-tier-note>Standard rate</small></div>
+    <p class="t-fine">Hatchback rate shown. Discount is applied to every car.</p>
+  </div>
+  <a class="tile t-air" href="{p}airport-taxi-chandigarh/">
+    <div><span class="t-k">Airport &amp; railway</span><h3>Transfers, flat fare</h3><p>Chandigarh airport or station, first {RULES["transferIncludedKm"]} km included.</p><span class="t-price">From <b>{inr(min(c["transfer"] for c in CAB_CARS))}</b></span></div>
+    <div class="air-line" aria-hidden="true"><span class="dot"></span><span class="dash"></span><span class="plane">{TICON["plane"]}</span><em>Your door</em><em>IXC</em></div>
+  </a>
+  <a class="tile t-local" href="{p}car-rental-with-driver/#local"><span class="t-k">By the hour</span><h3>Local packages</h3>
+    <ul class="t-rows"><li>4 hrs <b>{inr(CHEAP_CAB["local"]["4h"])}</b></li><li>8 hrs / 80 km <b>{inr(CHEAP_CAB["local"]["8h"])}</b></li></ul></a>
+  <a class="tile t-bike" href="{p}bike-on-rent-chandigarh/"><span class="t-k">Two-wheelers</span><h3>Bikes &amp; scooties</h3><p>Activa to Himalayan.</p><span class="t-price">From <b>{inr(CHEAP_BIKE["day"])}</b>/day</span>{car_svg("scooter", "t-art")}</a>
+  {city}
+  <div class="tile t-247"><span class="t-big" aria-hidden="true">24×7</span><span class="t-k">Support</span><h3>A bro on call</h3><p>Real people, any hour.</p>
+    <div class="t-btns"><a class="btn btn-primary btn-sm" href="{tel()}">{ICONS["phone"]}Call</a><a class="btn btn-wa btn-sm" href="{wa()}" rel="noopener">{ICONS["wa"]}WhatsApp</a></div></div>
+</div>'''
+
+def statement():
+    """Big centred line with icons drifting around it."""
+    icons = [("car", car_svg("hatch")), ("pin", ICONS["pin"]), ("shield", ICONS["shield"]), ("key", ICONS["key"]),
+             ("scoot", car_svg("scooter")), ("plane", TICON["plane"]), ("clock", ICONS["clock"])]
+    floats = "".join(f'<span class="fl fl-{k}">{svg}</span>' for k, svg in icons)
+    return f'''<section class="statement" aria-labelledby="st-h"><div class="fls" aria-hidden="true">{floats}</div><div class="container">
+  <span class="kicker">Why BroDrive</span>
+  <h2 id="st-h">Like getting a ride from a friend. <em>A really punctual one.</em></h2>
+  <p>Upfront fares, verified drivers and clean cars, with real people on the phone at 3 AM.</p>
+</div></section>'''
+
+def self_ready(p):
+    """Self-drive: what to bring, the house rules, and long-rental tiers."""
+    car_age = min(c["age"] for c in SELF_CARS)
+    bike_age = min((c["age"] for c in SELF_BIKES), default=car_age)
+    dep_lo = min([c["dep"] for c in SELF_CARS + SELF_BIKES]); dep_hi = TOP_SELF["dep"]
+    bring = [(TICON["lic"], "Original driving licence", "At least 1 year old, shown at pickup."),
+             (TICON["id"], "Aadhaar + one more ID", "PAN, passport or voter ID."),
+             (TICON["wallet"], "Refundable deposit", f"{inr(dep_lo)} to {inr(dep_hi)} by UPI or card, back in 3–7 working days."),
+             (TICON["cake"], f"Age {car_age}+ for cars", f"23+ for SUVs and 7-seaters, 25+ for Crysta. {bike_age}+ for scooties.")]
+    rules = [("Free km", f'{RULES["selfKmPerDay"]} km/day ({RULES["bikeKmPerDay"]} on bikes)'),
+             ("Fuel", f'Return at the same level, or shortfall + {inr(RULES["refuelFee"])}'),
+             ("Late return", f'{inr(RULES["lateFeePerHour"])}/hr after a 30-min grace'),
+             ("Doorstep delivery", f'{inr(RULES["deliveryFee"])}, free on 3+ days'),
+             ("Cleaning", f'{inr(RULES["cleaningFee"])} only if returned very dirty'),
+             ("No smoking", f'{inr(RULES["smokingFee"])} fee for smoking in the car')]
+    hatch = SELF["hatch"]["day"]
+    tiers = [("1–6 days", "Standard rate", hatch, ""), ("7+ days", f'{RULES["disc7"]}% off', round(hatch * (100 - RULES["disc7"]) / 100), ""),
+             ("30+ days", f'{RULES["disc30"]}% off', round(hatch * (100 - RULES["disc30"]) / 100), "best")]
+    bring_html = "".join(f'<li><span class="ic">{i}</span><div><b>{t}</b><small>{d}</small></div></li>' for i, t, d in bring)
+    rules_html = "".join(f'<li><span>{t}</span><b>{d}</b></li>' for t, d in rules)
+    tiers_html = "".join(f'<div class="tier{" best" if b else ""}">{"<span class=\"tier-tag\">Best value</span>" if b else ""}<span class="t-k">{t}</span><b class="tier-off">{o}</b><div class="tier-p">{inr(v)}<small>/day</small></div><small>Hatchback, per 24 hrs</small></div>' for t, o, v, b in tiers)
+    return f'''<section class="ready"><div class="container">
+  <div class="sec-head"><span class="kicker">Before you drive</span><h2>Bring these and you’re good to go</h2><p>Same rules for everyone, written down up front.</p></div>
+  <div class="ready-grid">
+    <div class="ready-card"><h3>Bring to pickup</h3><ul class="bring">{bring_html}</ul></div>
+    <div class="ready-card dark"><h3>Good to know</h3><ul class="rules">{rules_html}</ul><a class="ready-link" href="{p}terms/">Full rental policy →</a></div>
+  </div>
+  <div class="tiers">{tiers_html}</div>
+</div></section>'''
+
 def build_home():
     def body(p):
         return f'''<section class="hero">{HERO_MAP}<div class="container hero-grid">
@@ -1011,20 +1123,11 @@ def build_home():
   {booking()}
 </div></section>
 {routes_ticker()}
+{trust_strip()}
 
 <section><div class="container">
-  <div class="sec-head"><span class="kicker">Three ways to ride</span><h2>Across town, out of town, or behind the wheel</h2><p>{"Book a city ride inside the tricity" if SITE["city_ride"] else "City rides inside the tricity are coming soon. Today, book"} a chauffeur-driven outstation cab anywhere in Punjab, Haryana &amp; Himachal – or drive yourself with a self-drive car from Chandigarh.</p></div>
-  <div class="modes">
-    <a class="mode light{"" if SITE["city_ride"] else " is-soon"}" href="{p}local-taxi-chandigarh/">{"" if SITE["city_ride"] else '<span class="soon-tag">Coming soon</span>'}<h3>City Ride</h3><p>Point-to-point rides in Chandigarh, Mohali, Panchkula &amp; Zirakpur.</p>
-      <ul><li>Pin pickup &amp; drop on the map</li><li>Instant fare, ride now or later</li><li>No app download needed</li></ul>
-      <span class="go">{"From " + inr(min(c["cityMin"] for c in CAB_CARS if c.get("cityKm"))) + " →" if SITE["city_ride"] else "Launching soon →"}</span>{car_svg("hatch", "car-art")}</a>
-    <a class="mode dark" href="{p}car-rental-with-driver/"><h3>Outstation Cabs</h3><p>Hatchbacks to Tempo Travellers with experienced drivers.</p>
-      <ul><li>One way &amp; round trip outstation</li><li>Local 4 hr / 8 hr packages</li><li>Airport &amp; railway transfers</li></ul>
-      <span class="go">From ₹{CHEAP_CAB["km"]}/km →</span>{car_svg("sedan", "car-art")}</a>
-    <a class="mode accent" href="{p}self-drive-car-rental-chandigarh/"><h3>Self Drive · Chandigarh</h3><p>Your car, your playlist, your pace.</p>
-      <ul><li>Swift to Thar &amp; XUV700</li><li>{RULES["selfKmPerDay"]} km/day free, or go unlimited</li><li>Doorstep delivery in Chandigarh</li></ul>
-      <span class="go">From {inr(CHEAP_SELF["day"])}/day →</span>{car_svg("jeep", "car-art")}</a>
-  </div>
+  <div class="sec-head"><span class="kicker">Every kind of trip</span><h2>Across town, out of town, or behind the wheel</h2><p>{"Book a city ride inside the tricity," if SITE["city_ride"] else "City rides inside the tricity are coming soon. Today, book"} a chauffeur-driven cab anywhere in Punjab, Haryana &amp; Himachal, or drive yourself from Chandigarh.</p></div>
+  {trip_bento(p)}
 </div></section>
 
 <section class="bg-white" id="fleet"><div class="container">
@@ -1033,8 +1136,8 @@ def build_home():
 </div></section>
 
 <section id="self-drive"><div class="container">
-  <div class="sec-head"><span class="kicker">Self drive · Chandigarh only</span><h2>Self-drive cars by the day</h2><p>Every rental includes {RULES["selfKmPerDay"]} km per day, insurance and 24×7 roadside assistance. Fuel is on you – return it at the same level.</p></div>
-  {self_cards(p)}
+  <div class="sec-head"><span class="kicker">Self drive · Chandigarh only</span><h2>Self-drive cars &amp; bikes by the day</h2><p>Every car rental includes {RULES["selfKmPerDay"]} km per day, insurance and 24×7 roadside assistance. Fuel is on you – return it at the same level.</p></div>
+  {self_cards(p, bikes=True, chips=True)}
 </div></section>
 
 {safeher_band(p)}
@@ -1053,8 +1156,8 @@ def build_home():
   {routes_grid(p, ["Shimla", "Manali", "Delhi", "Amritsar", "Kasauli", "Dharamshala", "Haridwar", "Ludhiana", "Dehradun", "Katra", "Delhi Airport (IGI)", "Patiala"])}
 </div></section>
 
-<section class="bg-white"><div class="container">
-  <div class="sec-head"><span class="kicker">Why BroDrive</span><h2>Like getting a ride from a friend – a really punctual one</h2></div>
+{statement()}
+<section class="bg-white why-grid"><div class="container">
   {features()}
 </div></section>
 
@@ -1138,8 +1241,9 @@ def build_self():
                           booking(tab="self")) + f'''
 <section><div class="container">
   <div class="sec-head"><span class="kicker">Choose your ride</span><h2>Self-drive cars &amp; daily rates</h2><p>Prices per 24 hours. 12-hour plans available. Pickup &amp; return in Chandigarh.</p></div>
-  {self_cards(p)}
+  {self_cards(p, chips=True)}
 </div></section>
+{self_ready(p)}
 {f'''<section class="bg-white" id="bikes"><div class="container">
   <div class="sec-head"><span class="kicker">Two-wheelers · Chandigarh</span><h2>Bike &amp; scooty on rent</h2><p>Scooty, Splendor, Royal Enfield and more from {inr(CHEAP_BIKE["day"])}/day. Pickup &amp; return in Chandigarh.</p></div>
   {bike_cards(p)}
@@ -1262,7 +1366,7 @@ def build_service(sv):
             rows = "".join(f'<tr><td><b>{x["name"]}</b><small>{x["models"]}</small></td><td class="num">{inr(x["cityBase"])}</td><td class="num">₹{x["cityKm"]}/km</td><td class="num">{inr(x["cityMin"])}</td><td class="num">{inr(max(x["cityMin"], x["cityBase"] + 5 * x["cityKm"]))}</td><td class="num">{inr(max(x["cityMin"], x["cityBase"] + 15 * x["cityKm"]))}</td></tr>' for x in CAB_CARS if x.get("cityKm"))
             cards = f'<div class="table-wrap"><table><thead><tr><th>Ride</th><th class="num">Base</th><th class="num">Per km</th><th class="num">Minimum</th><th class="num">5 km ride</th><th class="num">15 km ride</th></tr></thead><tbody>{rows}</tbody></table></div><p class="muted" style="margin-top:10px">Night charge {RULES["cityNightPct"]}% (10 PM–6 AM). Tolls &amp; parking extra.</p>'
         elif c == "self":
-            cards = self_cards(p)
+            cards = self_cards(p, chips=True)
         elif c == "bike":
             cards = bike_cards(p) + f'<p class="muted" style="margin-top:14px">Full bike price list on the <a href="{p}rates/#bike-rates">rate card</a>. Prefer four wheels? See <a href="{p}self-drive-car-rental-chandigarh/">self-drive cars</a>.</p>'
         elif c in ("cab", "both"):
@@ -1282,6 +1386,7 @@ def build_service(sv):
     <a class="btn btn-wa" href="{wa()}" rel="noopener" style="width:100%">{ICONS["wa"]}WhatsApp {e(SITE["phone_display"])}</a></aside>
 </div></section>
 {safeher_band(p, False) if sv.get("safeher") else ""}
+{self_ready(p) if c in ("self", "bike") else ""}
 <section><div class="container"><div class="sec-head"><h2>Prices</h2>{'<p class="soon-note"><b>City rides are coming soon.</b> These are the planned fares. Till then, book an outstation cab or a car with driver by the hour from the form above, or call us.</p>' if c == "city" and not SITE["city_ride"] else ""}</div>{cards}</div></section>
 {"" if sv.get("trips") is False else f'<section class="bg-white"><div class="container"><div class="sec-head"><h2>Popular trips from Chandigarh</h2></div>{routes_grid(p, ["Shimla", "Kasauli", "Manali", "Delhi", "Amritsar", "Haridwar"])}</div></section>'}
 <section><div class="container"><div class="sec-head"><h2>FAQs</h2></div>{faq_html(sv["faqs"])}

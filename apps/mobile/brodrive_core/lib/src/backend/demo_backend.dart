@@ -51,6 +51,8 @@ class DemoBackend implements BroBackend {
   }
   @override
   Future<void> signOut() async { _user = null; _authC.add(null); }
+  @override
+  Future<void> deleteAccount() async { await Future<void>.delayed(const Duration(milliseconds: 700)); await signOut(); }
 
   // ---- maps
   @override

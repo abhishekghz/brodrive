@@ -62,8 +62,8 @@ class Account extends StatelessWidget {
                 ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.flag_outlined), title: const Text('Report a problem'), subtitle: const Text('Our team replies in the app'), onTap: () => reportIssue(context, backend, role: 'rider')),
                 ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.description_outlined), title: const Text('Terms of service'), onTap: () => launchUrl(Uri.parse('https://brodrive.in/terms/'))),
                 ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.privacy_tip_outlined), title: const Text('Privacy policy'), onTap: () => launchUrl(Uri.parse('https://brodrive.in/privacy/'))),
-                ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_remove_outlined), title: const Text('Delete my account'),
-                    onTap: () => launchUrl(Uri.parse('https://wa.me/${support.replaceAll('+', '')}?text=${Uri.encodeComponent('Please delete my BroDrive account ${backend.currentUser?.phone ?? ''}')}'), mode: LaunchMode.externalApplication)),
+                ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_remove_outlined, color: BroColors.sos), title: const Text('Delete my account'),
+                    onTap: () => deleteAccountFlow(context, backend, captain: false)),
               ]);
             }),
             const SizedBox(height: 10),

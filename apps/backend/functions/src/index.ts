@@ -5,4 +5,5 @@ export { captainSave, captainSubmit, captainDocUploaded, captainStatus, captainG
 export { triggerSOS, sosLocation, adminSOSAction, createShareLink, sharedTrip, safetyCheckReply, safetySweep } from './safety';
 export { createPaymentOrder, razorpayWebhook, adminRefund, adminRecordPayout } from './payments';
 export { bootstrapOwner, adminSetStaff, adminSavePricing, adminSaveAppConfig, adminSetSurge, adminBlockUser, adminAssignBooking, adminCancelBooking, adminRedispatch, adminBroadcast, adminDocUrl } from './admin';
+export { deleteAccount } from './account';
 export { onLedgerEntry, onBookingUpdate, onBookingCreate } from './triggers';

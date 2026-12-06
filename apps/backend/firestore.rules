@@ -6,7 +6,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    function role() { return request.auth.token.role; }
+    // The owner number is always owner, so Control works even before the role is recorded.
+    // Keep in step with OWNER_PHONES (functions) and VITE_OWNER_PHONES (admin).
+    function ownerPhone() { return request.auth.token.get('phone_number', '') in ['+916202123608']; }
+    function role() { return ownerPhone() ? 'owner' : request.auth.token.get('role', ''); }
     function isStaff() { return signedIn() && role() in ['owner', 'ops', 'support', 'finance']; }
     function isOps() { return signedIn() && role() in ['owner', 'ops']; }
     function isFinance() { return signedIn() && role() in ['owner', 'finance']; }

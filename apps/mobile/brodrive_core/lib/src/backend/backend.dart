@@ -29,6 +29,8 @@ abstract class BroBackend {
   Future<void> sendOtp(String phone);
   Future<void> verifyOtp(String code);
   Future<void> signOut();
+  /// Permanently deletes the signed-in account (profile, documents, sign-in). Signs out when done.
+  Future<void> deleteAccount();
 
   // Maps (Ola via server)
   Future<List<Place>> searchPlaces(String q, {double? lat, double? lng});

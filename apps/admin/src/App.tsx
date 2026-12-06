@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { GoogleAuthProvider, onIdTokenChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, isDemo } from './firebase';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut, type ConfirmationResult, type User } from 'firebase/auth';
+import { auth, configured, OWNER_PHONES } from './firebase';
 import { call, useCollection } from './data';
-import { Logo, Overlays, toast } from './ui';
+import { Logo, Overlays } from './ui';
 import { Overview } from './pages/Overview';
 import { LiveMap } from './pages/LiveMap';
 import { Bookings } from './pages/Bookings';
@@ -18,6 +18,9 @@ import { Settings } from './pages/Settings';
 
 export type Role = 'owner' | 'ops' | 'support' | 'finance';
 export interface Me { email: string; role: Role }
+
+/** +916202123608 → +91 62021 23608 */
+export const fmtPhone = (p: string) => p.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
 
 const PAGES: { id: string; label: string; icon: string; group: string; roles: Role[]; el: (me: Me, arg?: string) => ReactNode }[] = [
   { id: 'overview', label: 'Overview', icon: '◎', group: 'Operate', roles: ['owner', 'ops', 'support', 'finance'], el: () => <Overview /> },
@@ -42,19 +45,26 @@ function useHash() {
 }
 
 export function App() {
-  const [user, setUser] = useState<User | null | undefined>(isDemo ? null : undefined);
-  const [role, setRole] = useState<Role | null>(isDemo ? 'owner' : null);
+  const [user, setUser] = useState<User | null | undefined>(configured ? undefined : null);
+  const [role, setRole] = useState<Role | null>(null);
   useEffect(() => {
-    if (isDemo) return;
+    if (!configured) return;
     return onIdTokenChanged(auth!, async (u) => {
+      if (!u) { setUser(null); setRole(null); return; }
+      let claim = (await u.getIdTokenResult()).claims.role as Role | undefined;
+      const isOwnerPhone = !!u.phoneNumber && OWNER_PHONES.includes(u.phoneNumber);
+      if (!claim && isOwnerPhone) {
+        // First sign-in on the owner number: ask the backend to record the owner role (skipped quietly if functions are not deployed).
+        try { await call('bootstrapOwner', {}); await u.getIdToken(true); claim = (await u.getIdTokenResult()).claims.role as Role | undefined; } catch { /* rules also accept the owner number directly */ }
+      }
+      setRole(claim ?? (isOwnerPhone ? 'owner' : null));
       setUser(u);
-      setRole(u ? (((await u.getIdTokenResult()).claims.role as Role) ?? null) : null);
     });
   }, []);
-  if (!isDemo && user === undefined) return <div className="login"><div style={{ color: '#fff' }}>Loading…</div></div>;
-  if (!isDemo && !user) return <Login />;
-  if (!isDemo && !role) return <NotStaff user={user!} />;
-  return <Shell me={{ email: isDemo ? 'demo@brodrive.in' : user!.email ?? user!.phoneNumber ?? '', role: role! }} />;
+  if (user === undefined) return <div className="login"><div style={{ color: '#fff' }}>Loading…</div></div>;
+  if (!user) return <Login />;
+  if (!role) return <NotStaff user={user} />;
+  return <Shell me={{ email: fmtPhone(user.phoneNumber ?? user.email ?? ''), role }} />;
 }
 
 function Shell({ me }: { me: Me }) {
@@ -86,11 +96,10 @@ function Shell({ me }: { me: Me }) {
         <div className="me">
           <div style={{ color: '#fff', fontWeight: 700 }}>{me.email}</div>
           <div style={{ textTransform: 'capitalize' }}>{me.role}</div>
-          {!isDemo && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => signOut(auth!)}>Sign out</button>}
+          <button className="btn sm" style={{ marginTop: 8 }} onClick={() => signOut(auth!)}>Sign out</button>
         </div>
       </aside>
       <main className="main">
-        {isDemo && <div className="demo-bar">Demo mode: sample data, nothing is saved. Add the Firebase web config in <span className="mono">.env.local</span> to go live.</div>}
         {openSos.length > 0 && cur.id !== 'safety' && <div className="sos-banner" role="alert"><span>⚠ {openSos.length} active SOS alert{openSos.length > 1 ? 's' : ''}</span><a href={`#/safety/${openSos[0].id}`}>Open safety desk →</a></div>}
         <div className="page">{cur.el(me, arg)}</div>
       </main>
@@ -99,40 +108,76 @@ function Shell({ me }: { me: Me }) {
   );
 }
 
+function otpError(e: any): string {
+  const c = String(e?.code ?? '');
+  if (c.includes('invalid-verification-code') || c.includes('invalid-credential')) return 'That code is wrong. Check the SMS and try again.';
+  if (c.includes('code-expired')) return 'That code has expired. Send a new one.';
+  if (c.includes('too-many-requests') || c.includes('quota')) return 'Too many tries. Please wait a few minutes.';
+  if (c.includes('billing') || c.includes('operation-not-allowed')) return 'SMS sign-in is not switched on in Firebase yet. See the setup guide.';
+  if (c.includes('invalid-phone')) return 'Enter a valid 10-digit mobile number.';
+  return e?.message ?? 'Could not send the code. Please try again.';
+}
+
+/** Staff sign in with a one-time code sent to their mobile. The owner number is filled in. */
 function Login() {
-  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState('');
+  const [phone, setPhone] = useState(OWNER_PHONES[0].replace(/^\+91/, ''));
+  const [other, setOther] = useState(false);
+  const [sent, setSent] = useState<ConfirmationResult | null>(null);
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const verifier = useRef<RecaptchaVerifier | null>(null);
+  const full = '+91' + phone.replace(/\D/g, '').slice(-10);
+
+  const send = async () => {
+    if (!auth) return;
+    setErr(''); setBusy(true);
+    try {
+      verifier.current ??= new RecaptchaVerifier(auth, 'otp-captcha', { size: 'invisible' });
+      setSent(await signInWithPhoneNumber(auth, full, verifier.current));
+      setCode('');
+    } catch (e) {
+      setErr(otpError(e)); verifier.current?.clear(); verifier.current = null;
+    } finally { setBusy(false); }
+  };
+  const verify = async () => {
+    if (!sent) return;
+    setErr(''); setBusy(true);
+    try { await sent.confirm(code.trim()); } catch (e) { setErr(otpError(e)); } finally { setBusy(false); }
+  };
+
   return (
     <div className="login">
-      <form className="card" onSubmit={async (e) => { e.preventDefault(); setErr(''); try { await signInWithEmailAndPassword(auth!, email, pw); } catch { setErr('Email or password is wrong.'); } }}>
-        <div className="row"><Logo size={40} /><div><h1>BroDrive Control</h1><div className="muted">Staff sign-in</div></div></div>
-        <button type="button" className="btn primary" onClick={() => signInWithPopup(auth!, new GoogleAuthProvider()).catch((e) => setErr(e.message))}>Continue with Google</button>
-        <div className="muted small" style={{ textAlign: 'center' }}>or</div>
-        <label className="f">Email<input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
-        <label className="f">Password<input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
-        <button className="btn">Sign in</button>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); if (sent) verify(); else send(); }}>
+        <div className="row"><Logo size={40} /><div><h1>BroDrive Control</h1><div className="muted">Sign in with a one-time code</div></div></div>
+        {!sent ? <>
+          {other
+            ? <label className="f">Your mobile number<div className="row" style={{ gap: 8 }}><span className="chip">+91</span><input className="input grow" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} autoFocus /></div></label>
+            : <div className="otp-to"><span className="small muted">Code will be sent to</span><b>{fmtPhone(full)}</b></div>}
+          <button className="btn primary" disabled={busy || !configured || phone.replace(/\D/g, '').length !== 10}>{busy ? 'Sending…' : 'Send OTP'}</button>
+          <button type="button" className="btn link" onClick={() => { setOther(!other); setPhone(other ? OWNER_PHONES[0].replace(/^\+91/, '') : ''); setErr(''); }}>{other ? 'Use the owner number' : 'Team member? Use your own number'}</button>
+        </> : <>
+          <div className="otp-to"><span className="small muted">Enter the 6-digit code sent to</span><b>{fmtPhone(full)}</b></div>
+          <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus placeholder="••••••" aria-label="One-time code" />
+          <button className="btn primary" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Open Control'}</button>
+          <button type="button" className="btn link" disabled={busy} onClick={() => { setSent(null); setErr(''); }}>Change number or resend</button>
+        </>}
         {err && <div className="chip bad">{err}</div>}
-        <div className="small muted">Only BroDrive team members with an assigned role can open this panel. Every action is recorded in the audit log.</div>
+        {!configured && <div className="chip warn">Sign-in turns on once the BroDrive Firebase project is connected.</div>}
+        <div className="small muted">Only BroDrive team numbers can open this panel. Every action is recorded in the audit log.</div>
+        <div id="otp-captcha" />
       </form>
     </div>
   );
 }
 
 function NotStaff({ user }: { user: User }) {
-  const [code, setCode] = useState('');
   return (
     <div className="login">
       <div className="card">
-        <h1>No access yet</h1>
-        <div className="muted">{user.email} is signed in but has no BroDrive staff role. Ask the owner to add you under Team.</div>
-        <details>
-          <summary className="small b">First-time setup (owner only)</summary>
-          <div className="col" style={{ marginTop: 10 }}>
-            <div className="small muted">Enter the one-time setup code saved as the ADMIN_SETUP_CODE secret. This makes you the owner and loads the default fares.</div>
-            <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Setup code" />
-            <button className="btn primary" disabled={code.length < 8} onClick={async () => { try { await call('bootstrapOwner', { code }); await user.getIdToken(true); location.reload(); } catch (e: any) { toast(e.message); } }}>Become owner</button>
-          </div>
-        </details>
-        <button className="btn" onClick={() => signOut(auth!)}>Use another account</button>
+        <h1>No access</h1>
+        <div className="muted">{fmtPhone(user.phoneNumber ?? user.email ?? 'This account')} is not on the BroDrive team. Ask the owner to add this number under Team.</div>
+        <button className="btn" onClick={() => signOut(auth!)}>Use another number</button>
       </div>
       <Overlays />
     </div>

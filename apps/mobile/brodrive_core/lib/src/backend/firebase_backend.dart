@@ -60,6 +60,11 @@ class FirebaseBackend implements BroBackend {
   }
   @override
   Future<void> signOut() => _auth.signOut();
+  @override
+  Future<void> deleteAccount() async {
+    await _call('deleteAccount');
+    await _auth.signOut();
+  }
 
   // ---- maps
   @override

@@ -1,11 +1,11 @@
 {
-    "name": "brodrive_rider",
-    "short_name": "brodrive_rider",
+    "name": "BroDrive",
+    "short_name": "BroDrive",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#5EEAD4",
+    "theme_color": "#062A28",
+    "description": "Book bike, auto and cab rides in the Chandigarh tricity.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

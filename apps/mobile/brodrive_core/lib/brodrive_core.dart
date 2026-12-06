@@ -19,3 +19,4 @@ export 'src/services/bootstrap.dart';
 export 'src/services/pay.dart';
 export 'src/ui/login.dart';
 export 'src/ui/report.dart';
+export 'src/ui/delete_account.dart';

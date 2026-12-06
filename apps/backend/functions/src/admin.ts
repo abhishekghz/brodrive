@@ -1,5 +1,5 @@
 import { onCall } from 'firebase-functions/v2/https';
-import { defineSecret } from 'firebase-functions/params';
+import { defineString } from 'firebase-functions/params';
 import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { z } from 'zod';
@@ -10,34 +10,38 @@ import { dispatchRound } from './dispatch';
 import { pushToUser } from './notify';
 import type { Booking } from './models';
 
-const SETUP_CODE = defineSecret('ADMIN_SETUP_CODE');
+/** Mobile numbers that are always owner. Keep in step with ownerPhone() in firestore.rules and VITE_OWNER_PHONES. */
+const OWNER_PHONES = defineString('OWNER_PHONES', { default: '+916202123608' });
 
-/** One-time: the first person who signs in to the admin panel with the setup code becomes owner. */
-export const bootstrapOwner = onCall({ ...callOpts, secrets: [SETUP_CODE] }, async (req) => {
+/** The owner signs in to Control with an OTP on their number; this records the owner role and loads default settings once. */
+export const bootstrapOwner = onCall(callOpts, async (req) => {
   const uid = uidOf(req);
-  const { code } = z.object({ code: z.string().min(8).max(100) }).parse(req.data);
-  const existing = await db.collection('staff').limit(1).get();
-  if (!existing.empty) fail('Setup is already done. Ask the owner to add you.', 'permission-denied');
-  if (code !== SETUP_CODE.value()) fail('Wrong setup code.', 'permission-denied');
-  await getAuth().setCustomUserClaims(uid, { role: 'owner' });
+  const phone = String(req.auth!.token.phone_number ?? '');
+  if (!OWNER_PHONES.value().split(',').map((x) => x.trim()).includes(phone)) fail('This number is not a BroDrive owner number.', 'permission-denied');
   const u = await getAuth().getUser(uid);
-  await db.collection('staff').doc(uid).set({ role: 'owner', email: u.email ?? '', name: u.displayName ?? '', addedAt: Date.now() });
-  await db.doc('config/pricing').set(DEFAULT_PRICING, { merge: true });
-  await db.doc('config/app').set(DEFAULT_APP, { merge: true });
-  await audit(uid, 'bootstrap_owner', uid);
+  await getAuth().setCustomUserClaims(uid, { ...(u.customClaims ?? {}), role: 'owner' });
+  await db.collection('staff').doc(uid).set({ role: 'owner', phone, name: u.displayName ?? '', addedAt: Date.now() }, { merge: true });
+  for (const [path, defaults] of [['config/pricing', DEFAULT_PRICING], ['config/app', DEFAULT_APP]] as const) {
+    const ref = db.doc(path);
+    if (!(await ref.get()).exists) await ref.set(defaults);
+  }
+  await audit(uid, 'bootstrap_owner', uid, { phone });
   return { ok: true };
 });
 
 export const adminSetStaff = onCall(callOpts, async (req) => {
   const me = requireStaff(req); // owner only (no extra roles listed)
-  const { email, role } = z.object({ email: z.string().email(), role: z.enum(['owner', 'ops', 'support', 'finance', 'none']) }).parse(req.data);
-  const u = await getAuth().getUserByEmail(email).catch(() => null);
-  if (!u) fail('That person must sign in to the admin panel once first.', 'not-found');
+  const { phone, email, role } = z.object({
+    phone: z.string().regex(/^\+91\d{10}$/).optional(), email: z.string().email().optional(),
+    role: z.enum(['owner', 'ops', 'support', 'finance', 'none']),
+  }).refine((d) => d.phone || d.email, 'Phone number needed').parse(req.data);
+  const u = await (phone ? getAuth().getUserByPhoneNumber(phone) : getAuth().getUserByEmail(email!)).catch(() => null);
+  if (!u) fail('That person must open Control and sign in with an OTP once before you can add them.', 'not-found');
   if (u!.uid === me && role !== 'owner') fail('You cannot remove your own owner access.');
   await getAuth().setCustomUserClaims(u!.uid, { ...(u!.customClaims ?? {}), role: role === 'none' ? null : role });
   if (role === 'none') await db.collection('staff').doc(u!.uid).delete();
-  else await db.collection('staff').doc(u!.uid).set({ role, email, name: u!.displayName ?? '', addedAt: Date.now() }, { merge: true });
-  await audit(me, 'set_staff', u!.uid, { email, role });
+  else await db.collection('staff').doc(u!.uid).set({ role, phone: u!.phoneNumber ?? '', email: u!.email ?? '', name: u!.displayName ?? '', addedAt: Date.now() }, { merge: true });
+  await audit(me, 'set_staff', u!.uid, { phone: u!.phoneNumber, role });
   return { ok: true };
 });
 

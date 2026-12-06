@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { auth, isDemo } from '../firebase';
+import { auth } from '../firebase';
 import { useCollection, useDoc, write } from '../data';
 import { Chip, Drawer, Empty, Loading, PageHead, Status, ago, dt, useAction } from '../ui';
 
@@ -29,7 +29,7 @@ function Ticket({ id, onClose }: { id: string; onClose: () => void }) {
   const [text, setText] = useState('');
   const { busy, run } = useAction();
   if (!t) return <Drawer title="Loading…" onClose={onClose}><Loading /></Drawer>;
-  const me = isDemo ? 'demo-staff' : auth!.currentUser!.uid;
+  const me = auth!.currentUser!.uid;
   const reply = async () => {
     await write(`tickets/${id}/messages/${Date.now()}`, { by: me, staff: true, text: text.trim(), at: Date.now() });
     await write(`tickets/${id}`, { lastMessage: text.trim(), updatedAt: Date.now(), answeredAt: Date.now() });

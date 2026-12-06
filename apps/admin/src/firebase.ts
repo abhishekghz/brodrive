@@ -5,14 +5,17 @@ import { getFunctions, type Functions } from 'firebase/functions';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 
 const env = import.meta.env;
-export const isDemo = !env.VITE_FIREBASE_API_KEY || new URLSearchParams(location.search).has('demo');
+/** False until the Firebase web config is filled in .env.local. Without it the panel shows only the sign-in screen. */
+export const configured = !!env.VITE_FIREBASE_API_KEY;
+/** Phone numbers that are always the owner (comma-separated, +91 format). Must match OWNER_PHONES in the backend and firestore.rules. */
+export const OWNER_PHONES = String(env.VITE_OWNER_PHONES || '+916202123608').split(',').map((x) => x.trim());
 
 let app: FirebaseApp | null = null;
 export let auth: Auth | null = null;
 export let fs: Firestore | null = null;
 export let fns: Functions | null = null;
 
-if (!isDemo) {
+if (configured) {
   app = initializeApp({
     apiKey: env.VITE_FIREBASE_API_KEY,
     authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,

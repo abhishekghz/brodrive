@@ -33,7 +33,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .head { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
 .head .sub { color: var(--muted); margin-top: 3px; }
 .head .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-.demo-bar { background: var(--bloom-soft); color: #8E1D4C; padding: 8px 26px; font-weight: 600; font-size: 13px; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
 .card.pad { padding: 16px 18px; }
@@ -104,3 +103,10 @@ a.btn { text-decoration: none; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; } .side { display: none; } .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g2 { grid-template-columns: 1fr; } .page { padding: 16px; }
 }
+
+/* OTP sign-in */
+.otp-to { display: flex; flex-direction: column; gap: 2px; background: var(--paper, #F5F8F7); border-radius: 12px; padding: 12px 14px; }
+.otp-to b { font-size: 20px; letter-spacing: .02em; }
+.input.otp { font-size: 26px; letter-spacing: .5em; text-align: center; font-weight: 700; }
+.btn.link { background: none; border: 0; color: var(--teal); font-weight: 600; box-shadow: none; padding: 4px; }
+.login .chip { white-space: normal; line-height: 1.4; padding: 8px 12px; border-radius: 10px; display: block; }

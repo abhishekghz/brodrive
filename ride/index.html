@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>BroDrive test apps</title>
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#062A28;--teal:#0F766E;--mint:#5EEAD4;--bloom:#E2367A;--paper:#F5F8F7;--line:#D9E4E1;--muted:#4B625F}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+    .wrap{max-width:980px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left)) 48px}
+    .brand{display:flex;align-items:center;gap:10px;font:800 24px Sora,sans-serif;letter-spacing:-.03em}
+    .mark{width:34px;height:34px;border-radius:10px;background:var(--teal);position:relative}
+    .mark::before{content:"";position:absolute;left:9px;top:6px;width:5px;height:22px;border-radius:3px;background:#fff}
+    .mark::after{content:"";position:absolute;left:13px;top:14px;width:9px;height:9px;border:4px solid #fff;border-radius:50%;background:var(--bloom)}
+    .brand b{color:var(--teal)}
+    h1{font:800 clamp(28px,5vw,44px)/1.08 Sora,sans-serif;letter-spacing:-.03em;margin:28px 0 8px}
+    .lead{color:var(--muted);max-width:60ch;margin:0 0 24px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    a{color:var(--teal)}
+    .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px}
+    .card.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+    .card h2{font:700 21px Sora,sans-serif;margin:0}
+    .card p{margin:0;color:var(--muted)}.card.dark p{color:#B9D3CF}
+    .card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+    code{font:700 15px ui-monospace,Menlo,monospace;background:#E6F2EF;color:var(--ink);padding:1px 6px;border-radius:6px}
+    .dark code{background:#134845;color:var(--mint)}
+    .btn{margin-top:auto;display:block;text-align:center;padding:14px;border-radius:14px;background:var(--teal);color:#fff;font-weight:700;text-decoration:none}
+    .dark .btn{background:var(--mint);color:var(--ink)}
+    .btn.alt{margin-top:0;background:transparent;color:var(--teal);border:2px solid var(--teal)}
+    .dark .btn.alt{background:transparent;color:var(--mint);border-color:var(--mint)}
+    .note{margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px}
+    .note h3{font:700 17px Sora,sans-serif;margin:0 0 6px}
+    .note p{margin:6px 0;color:var(--muted)}
+    .warn{border-left:4px solid var(--bloom)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><img src="/assets/img/favicon.svg" width="34" height="34" alt=""><span>bro<b>drive</b></span></div>
+    <h1>Test apps</h1>
+    <p class="lead">Test versions of the BroDrive rider and captain apps. They run on sample data and save nothing, so tap anything. No real ride is booked here. To book a real ride, use <a href="/">brodrive.in</a>.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Rider app</h2>
+        <p>Book a ride, see the captain coming, ride PIN, SOS, wallet.</p>
+        <ul>
+          <li>Any 10-digit mobile number</li>
+          <li>OTP: <code>1234</code></li>
+          <li>Try: tap <b>PGIMER</b>, then <b>Book</b></li>
+        </ul>
+        <a class="btn" href="rider/">Open rider app</a>
+        <a class="btn alt" href="BroDrive-rider-test.apk" download>Android: download APK (33 MB)</a>
+      </div>
+      <div class="card dark">
+        <h2>Captain app</h2>
+        <p>Registration, ride requests, trip with PIN, earnings.</p>
+        <ul>
+          <li>Any 10-digit mobile number</li>
+          <li>OTP: <code>1234</code></li>
+          <li>On registration, tap <b>Demo: skip</b></li>
+          <li><b>Go online</b>, accept a ride, ride PIN <code>4719</code></li>
+        </ul>
+        <a class="btn" href="captain/">Open captain app</a>
+        <a class="btn alt" href="BroDrive-captain-test.apk" download>Android: download APK (32 MB)</a>
+      </div>
+    </div>
+
+    <div class="note">
+      <h3>On iPhone</h3>
+      <p>Open the rider or captain app in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full screen like an installed app. Allow location when asked so the map starts where you are.</p>
+    </div>
+    <div class="note">
+      <h3>On Android</h3>
+      <p>Tap <b>Download APK</b>, open the file, and allow <b>Install unknown apps</b> for your browser when Android asks. If Play Protect warns about an unknown developer, tap <b>More details → Install anyway</b>. This happens because the test app isn't on the Play Store yet.</p>
+    </div>
+    <div class="note warn">
+      <h3>What the test apps can't do yet</h3>
+      <p>Push notifications, background location during trips, real OTP SMS and real payments need the installed apps connected to Firebase and Razorpay. On Android, the test APK gives the closest feel to the real app.</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -51,11 +51,7 @@ firebase functions:secrets:set RAZORPAY_KEY_SECRET
 firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
 ```
 
-```bash
-firebase functions:secrets:set ADMIN_SETUP_CODE
-```
-
-`ADMIN_SETUP_CODE` is a one-time code you choose. The first staff member who signs in to the admin panel enters it to become the **owner**. After that, the owner adds other staff from the Team page.
+The owner of Control is the phone number in `OWNER_PHONES` (default +91 62021 23608). No setup code is needed. Team members ask for access and the owner approves them on the Team page.
 
 ## 4. Deploy the backend
 
@@ -151,7 +147,7 @@ Upload with Transporter or Xcode. Push notifications need an APNs key uploaded t
 
 ## 9. First day checklist
 
-- [ ] Sign in to admin.brodrive.in, enter the setup code, add your team with roles (ops, support, finance).
+- [ ] Open brodrive.in/control, sign in with the OTP on the owner number. To add a team member, unlock team sign-in on the Team page, ask them to sign in with Google, then approve them with a role.
 - [ ] Pricing page: check fares, then **Save**. App settings: support phone and WhatsApp number, cities, service switches.
 - [ ] Register a test captain in the captain app, approve them in Captains → To verify.
 - [ ] Book a ride from the rider app and complete it. Check the booking, ledger and payment in the admin panel.

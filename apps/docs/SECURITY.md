@@ -11,9 +11,9 @@
 
 ## Admin panel
 
-- Staff sign in with Google or email/password. Access depends on the `role` custom claim (owner, ops, support, finance), which only an owner can grant through `adminSetStaff`.
+- **Owner:** signs in with an OTP to the owner number (`OWNER_PHONES`, default +91 62021 23608). That number is always the owner, in the rules, the functions and the panel. Nothing else can become owner.
+- **Team:** Google sign-in is hidden until the owner turns on *Team sign-in* (`config/control.teamLogin`). A new person only creates a pending `accessRequests/{uid}` doc. The owner gets an alert in Control and an email, then approves (choosing ops, support or finance) or rejects. Approval writes `staff/{uid}`, which is the only source of a team role. Removing that doc removes access at once.
 - A function that lists no roles is **owner-only**: if a role check is ever forgotten, the function denies by default.
-- The very first owner is created with a one-time `ADMIN_SETUP_CODE` stored in Secret Manager.
 - Every admin action (approve a captain, refund, change pricing, block a user, act on an SOS) is written to `auditLog`, with who did it, when and, for risky actions, a required reason.
 - Hosting sends `X-Frame-Options: DENY`, `nosniff` and a strict referrer policy.
 - Captain approval is checked on the server, not just disabled in the screen. The server refuses unless every required document is approved, the licence and insurance are valid, the permit allows commercial use, and the captain is 18 or older.

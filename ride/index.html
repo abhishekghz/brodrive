@@ -31,58 +31,42 @@
     .dark code{background:#134845;color:var(--mint)}
     .btn{margin-top:auto;display:block;text-align:center;padding:14px;border-radius:14px;background:var(--teal);color:#fff;font-weight:700;text-decoration:none}
     .dark .btn{background:var(--mint);color:var(--ink)}
-    .btn.alt{margin-top:0;background:transparent;color:var(--teal);border:2px solid var(--teal)}
+    .btn.alt{margin-top:0;width:100%;font:inherit;font-weight:700;cursor:pointer;background:transparent;color:var(--teal);border:2px solid var(--teal)}
     .dark .btn.alt{background:transparent;color:var(--mint);border-color:var(--mint)}
     .note{margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px}
     .note h3{font:700 17px Sora,sans-serif;margin:0 0 6px}
     .note p{margin:6px 0;color:var(--muted)}
     .warn{border-left:4px solid var(--bloom)}
+    .foot{margin-top:20px;text-align:center}.linkish{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="brand"><img src="/assets/img/favicon.svg" width="34" height="34" alt=""><span>bro<b>drive</b></span></div>
-    <h1>Test apps</h1>
-    <p class="lead">Test versions of the BroDrive rider and captain apps. They run on sample data and save nothing, so tap anything. No real ride is booked here. To book a real ride, use <a href="/">brodrive.in</a>.</p>
-
-    <div class="grid">
-      <div class="card">
-        <h2>Rider app</h2>
-        <p>Book a ride, see the captain coming, ride PIN, SOS, wallet.</p>
-        <ul>
-          <li>Any 10-digit mobile number</li>
-          <li>OTP: <code>1234</code></li>
-          <li>Try: tap <b>PGIMER</b>, then <b>Book</b></li>
-        </ul>
-        <a class="btn" href="rider/">Open rider app</a>
-        <a class="btn alt" href="BroDrive-rider-test.apk" download>Android: download APK (33 MB)</a>
-      </div>
-      <div class="card dark">
-        <h2>Captain app</h2>
-        <p>Registration, ride requests, trip with PIN, earnings.</p>
-        <ul>
-          <li>Any 10-digit mobile number</li>
-          <li>OTP: <code>1234</code></li>
-          <li>On registration, tap <b>Demo: skip</b></li>
-          <li><b>Go online</b>, accept a ride, ride PIN <code>4719</code></li>
-        </ul>
-        <a class="btn" href="captain/">Open captain app</a>
-        <a class="btn alt" href="BroDrive-captain-test.apk" download>Android: download APK (32 MB)</a>
-      </div>
-    </div>
-
-    <div class="note">
-      <h3>On iPhone</h3>
-      <p>Open the rider or captain app in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full screen like an installed app. Allow location when asked so the map starts where you are.</p>
-    </div>
-    <div class="note">
-      <h3>On Android</h3>
-      <p>Tap <b>Download APK</b>, open the file, and allow <b>Install unknown apps</b> for your browser when Android asks. If Play Protect warns about an unknown developer, tap <b>More details → Install anyway</b>. This happens because the test app isn't on the Play Store yet.</p>
-    </div>
-    <div class="note warn">
-      <h3>What the test apps can't do yet</h3>
-      <p>Push notifications, background location during trips, real OTP SMS and real payments need the installed apps connected to Firebase and Razorpay. On Android, the test APK gives the closest feel to the real app.</p>
-    </div>
-  </div>
+<script src="lock.js"></script>
+<script>
+(function () {
+  var NAMES = { rider: 'BroDrive-rider-test.apk', captain: 'BroDrive-captain-test.apk' };
+  BroLock.unlock('BroDrive test apps').then(function (key) {
+    return BroLock.fetch(key, 'landing.enc').then(function (html) {
+      document.body.innerHTML = new TextDecoder().decode(html);
+      document.querySelector('[data-forget]').addEventListener('click', BroLock.forget);
+      document.querySelectorAll('[data-apk]').forEach(function (b) {
+        var label = b.textContent;
+        b.addEventListener('click', function () {
+          if (b.disabled) return; b.disabled = true;
+          BroLock.fetch(key, b.dataset.apk + '.apk.enc', function (p) { b.textContent = 'Downloading… ' + Math.round(p * 100) + '%'; })
+            .then(function (apk) {
+              var a = document.createElement('a');
+              a.href = URL.createObjectURL(new Blob([apk], { type: 'application/vnd.android.package-archive' }));
+              a.download = NAMES[b.dataset.apk]; document.body.appendChild(a); a.click(); a.remove();
+              b.textContent = 'Downloaded. Open it from notifications';
+            })
+            .catch(function () { b.textContent = 'Download failed. Tap to retry'; })
+            .then(function () { b.disabled = false; setTimeout(function () { b.textContent = label; }, 6000); });
+        });
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>

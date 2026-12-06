@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta name="robots" content="noindex, nofollow">
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
@@ -56,6 +57,14 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="../lock.js"></script>
+  <script>
+    BroLock.unlock("BroDrive rider (test)").then(function (key) { return BroLock.fetch(key, 'main.dart.js.enc'); })
+      .then(function (js) {
+        window.__broMain = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
+        var s = document.createElement('script'); s.src = 'flutter_bootstrap.js'; s.async = true; document.body.appendChild(s);
+      })
+      .catch(function (e) { document.body.insertAdjacentHTML('beforeend', '<p style="font:16px system-ui;padding:24px">Could not open the app: ' + String(e && e.message || e).replace(/</g, '&lt;') + '. Check your internet and reload.</p>'); });
+  </script>
 </body>
 </html>

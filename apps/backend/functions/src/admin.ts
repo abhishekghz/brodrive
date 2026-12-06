@@ -30,7 +30,7 @@ export const bootstrapOwner = onCall(callOpts, async (req) => {
 });
 
 export const adminSetStaff = onCall(callOpts, async (req) => {
-  const me = requireStaff(req); // owner only (no extra roles listed)
+  const me = await requireStaff(req); // owner only (no extra roles listed)
   const { phone, email, role } = z.object({
     phone: z.string().regex(/^\+91\d{10}$/).optional(), email: z.string().email().optional(),
     role: z.enum(['owner', 'ops', 'support', 'finance', 'none']),
@@ -46,7 +46,7 @@ export const adminSetStaff = onCall(callOpts, async (req) => {
 });
 
 export const adminSavePricing = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops');
+  const me = await requireStaff(req, 'ops');
   const cfg = req.data as PricingConfig;
   if (!cfg || typeof cfg !== 'object' || !Array.isArray(cfg.categories) || !Array.isArray(cfg.rentals) || !Array.isArray(cfg.outstation)) fail('Pricing data is incomplete.', 'invalid-argument');
   const errs = checkPricing(cfg);
@@ -59,7 +59,7 @@ export const adminSavePricing = onCall(callOpts, async (req) => {
 });
 
 export const adminSaveAppConfig = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops');
+  const me = await requireStaff(req, 'ops');
   const patch = z.record(z.string(), z.unknown()).parse(req.data);
   const allowed = Object.keys(DEFAULT_APP);
   for (const k of Object.keys(patch)) if (!allowed.includes(k)) fail(`Unknown setting ${k}`, 'invalid-argument');
@@ -70,7 +70,7 @@ export const adminSaveAppConfig = onCall(callOpts, async (req) => {
 });
 
 export const adminSetSurge = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops');
+  const me = await requireStaff(req, 'ops');
   const input = z.object({
     global: z.number().min(1).max(2),
     zones: z.array(z.object({ name: z.string().max(40), box: z.object({ west: z.number(), south: z.number(), east: z.number(), north: z.number() }), multiplier: z.number().min(1).max(2), until: z.number(), active: z.boolean() })).max(30),
@@ -81,7 +81,7 @@ export const adminSetSurge = onCall(callOpts, async (req) => {
 });
 
 export const adminBlockUser = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops', 'support');
+  const me = await requireStaff(req, 'ops', 'support');
   const { uid, kind, blocked, reason } = z.object({ uid: z.string().max(128), kind: z.enum(['rider', 'captain']), blocked: z.boolean(), reason: z.string().min(3).max(200) }).parse(req.data);
   if (kind === 'rider') await db.collection('riders').doc(uid).set({ blocked, blockReason: reason }, { merge: true });
   else {
@@ -95,7 +95,7 @@ export const adminBlockUser = onCall(callOpts, async (req) => {
 
 /** Manual dispatch: ops picks a captain for a booking (outstation, rentals, or when auto-match fails). */
 export const adminAssignBooking = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops');
+  const me = await requireStaff(req, 'ops');
   const { bookingId, captainId } = z.object({ bookingId: z.string().max(20), captainId: z.string().max(128) }).parse(req.data);
   const ref = db.collection('bookings').doc(bookingId);
   const b = (await ref.get()).data() as Booking | undefined;
@@ -113,7 +113,7 @@ export const adminAssignBooking = onCall(callOpts, async (req) => {
 });
 
 export const adminCancelBooking = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops', 'support');
+  const me = await requireStaff(req, 'ops', 'support');
   const { bookingId, reason } = z.object({ bookingId: z.string().max(20), reason: z.string().min(3).max(200) }).parse(req.data);
   const ref = db.collection('bookings').doc(bookingId);
   const b = (await ref.get()).data() as Booking | undefined;
@@ -127,14 +127,14 @@ export const adminCancelBooking = onCall(callOpts, async (req) => {
 });
 
 export const adminRedispatch = onCall(callOpts, async (req) => {
-  requireStaff(req, 'ops');
+  await requireStaff(req, 'ops');
   const { bookingId } = z.object({ bookingId: z.string().max(20) }).parse(req.data);
   await db.collection('bookings').doc(bookingId).update({ status: 'searching', 'dispatch.round': 0, 'dispatch.lastAt': 0 });
   return { offered: await dispatchRound(bookingId) };
 });
 
 export const adminBroadcast = onCall(callOpts, async (req) => {
-  const me = requireStaff(req, 'ops');
+  const me = await requireStaff(req, 'ops');
   const { audience, title, body } = z.object({ audience: z.enum(['riders', 'captains']), title: z.string().min(2).max(60), body: z.string().min(2).max(200) }).parse(req.data);
   await getMessaging().send({ topic: audience, notification: { title, body } });
   await db.collection('broadcasts').add({ audience, title, body, by: me, at: Date.now() });
@@ -143,7 +143,7 @@ export const adminBroadcast = onCall(callOpts, async (req) => {
 
 /** Signed, short-lived link so staff can view a captain's papers without making Storage public. */
 export const adminDocUrl = onCall(callOpts, async (req) => {
-  requireStaff(req, 'ops', 'support');
+  await requireStaff(req, 'ops', 'support');
   const { path } = z.object({ path: z.string().regex(/^captains\/[\w-]+\/docs\/[\w.-]+$/) }).parse(req.data);
   const { getStorage } = await import('firebase-admin/storage');
   const [url] = await getStorage().bucket().file(path).getSignedUrl({ action: 'read', expires: Date.now() + 10 * 60_000 });

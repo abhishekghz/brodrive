@@ -8,6 +8,8 @@ const env = import.meta.env;
 /** False until the Firebase web config is filled in .env.local. Without it the panel shows only the sign-in screen. */
 export const configured = !!env.VITE_FIREBASE_API_KEY;
 /** Phone numbers that are always the owner (comma-separated, +91 format). Must match OWNER_PHONES in the backend and firestore.rules. */
+/** Website backend (Apps Script) that emails the owner when someone asks for access. */
+export const NOTIFY_URL = String(env.VITE_NOTIFY_URL || '');
 export const OWNER_PHONES = String(env.VITE_OWNER_PHONES || '+916202123608').split(',').map((x) => x.trim());
 
 let app: FirebaseApp | null = null;

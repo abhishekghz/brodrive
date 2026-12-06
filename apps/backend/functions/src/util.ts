@@ -17,14 +17,20 @@ export function uidOf(req: CallableRequest): string {
   return req.auth.uid;
 }
 
-export function staffRole(req: CallableRequest): StaffRole | null {
-  return (req.auth?.token?.role as StaffRole) ?? null;
+const OWNER_PHONE_LIST = (process.env.OWNER_PHONES || '+916202123608').split(',').map((x) => x.trim());
+
+/** Owner number, then the staff/{uid} doc the owner approved, then a custom claim. */
+export async function staffRole(req: CallableRequest): Promise<StaffRole | null> {
+  if (!req.auth) return null;
+  if (OWNER_PHONE_LIST.includes(String(req.auth.token.phone_number ?? ''))) return 'owner';
+  const s = await db.collection('staff').doc(req.auth.uid).get();
+  return ((s.exists ? s.get('role') : req.auth.token.role) as StaffRole) ?? null;
 }
 
 /** owner can do everything; other roles only what is listed. No roles listed = owner only. */
-export function requireStaff(req: CallableRequest, ...roles: StaffRole[]): string {
+export async function requireStaff(req: CallableRequest, ...roles: StaffRole[]): Promise<string> {
   const uid = uidOf(req);
-  const role = staffRole(req);
+  const role = await staffRole(req);
   if (!role || (role !== 'owner' && !roles.includes(role))) throw new HttpsError('permission-denied', 'Staff access required.');
   return uid;
 }

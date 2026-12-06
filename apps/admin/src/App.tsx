@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut, type ConfirmationResult, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, configured, fs, OWNER_PHONES } from './firebase';
+import { GoogleAuthProvider, onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signInWithPopup, signOut, type ConfirmationResult, type User } from 'firebase/auth';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
+import { auth, configured, fs, NOTIFY_URL, OWNER_PHONES } from './firebase';
 import { call, useCollection } from './data';
 import { Logo, Overlays } from './ui';
 import { Overview } from './pages/Overview';
@@ -47,24 +47,29 @@ function useHash() {
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(configured ? undefined : null);
-  const [role, setRole] = useState<Role | null>(null);
+  const [role, setRole] = useState<Role | null | undefined>(undefined);
   useEffect(() => {
     if (!configured) return;
-    return onIdTokenChanged(auth!, async (u) => {
+    let stopStaff: (() => void) | undefined;
+    const stopAuth = onIdTokenChanged(auth!, async (u) => {
+      stopStaff?.(); stopStaff = undefined;
       if (!u) { setUser(null); setRole(null); return; }
-      let claim = (await u.getIdTokenResult()).claims.role as Role | undefined;
       const isOwnerPhone = !!u.phoneNumber && OWNER_PHONES.includes(u.phoneNumber);
-      if (!claim && isOwnerPhone) {
-        // First sign-in on the owner number: ask the backend to record the owner role (skipped quietly if functions are not deployed).
-        try { await call('bootstrapOwner', {}); await u.getIdToken(true); claim = (await u.getIdTokenResult()).claims.role as Role | undefined; } catch { /* rules also accept the owner number directly */ }
+      if (isOwnerPhone) {
+        // Record the owner role for Cloud Functions if they are deployed; rules accept the owner number either way.
+        call('bootstrapOwner', {}).catch(() => undefined);
+        setRole('owner'); setUser(u); return;
       }
-      setRole(claim ?? (isOwnerPhone ? 'owner' : null));
+      const claim = (await u.getIdTokenResult()).claims.role as Role | undefined;
       setUser(u);
+      // Team members: the staff doc appears the moment the owner approves, so this updates live.
+      stopStaff = onSnapshot(doc(fs!, 'staff', u.uid), (d) => setRole((d.exists() ? d.get('role') : claim) ?? null), () => setRole(claim ?? null));
     });
+    return () => { stopStaff?.(); stopAuth(); };
   }, []);
-  if (user === undefined) return <div className="login"><div style={{ color: '#fff' }}>Loading…</div></div>;
+  if (user === undefined || (user && role === undefined)) return <div className="login"><div style={{ color: '#fff' }}>Loading…</div></div>;
   if (!user) return <Login />;
-  if (!role) return <NotStaff user={user} />;
+  if (!role) return <RequestAccess user={user} />;
   return <Shell me={{ email: fmtPhone(user.phoneNumber ?? user.email ?? ''), role }} />;
 }
 
@@ -75,7 +80,17 @@ function Shell({ me }: { me: Me }) {
   const openSos = useCollection('sosIncidents', { where: [['status', 'in', ['open', 'escalated']]] }) ?? [];
   const pending = useCollection(me.role === 'finance' ? null : 'captains', { where: [['status', 'in', ['submitted', 'under_review']]] }) ?? [];
   const tickets = useCollection(me.role === 'finance' ? null : 'tickets', { where: [['status', '==', 'open']] }) ?? [];
-  const counts: Record<string, number> = { safety: openSos.length, captains: pending.length, support: tickets.length };
+  const requests = useCollection(me.role === 'owner' ? 'accessRequests' : null, { where: [['status', '==', 'pending']] }) ?? [];
+  const counts: Record<string, number> = { safety: openSos.length, captains: pending.length, support: tickets.length, team: requests.length };
+  const seen = useRef<number | null>(null);
+  useEffect(() => {
+    // Pop a browser notification when a new access request arrives while Control is open.
+    if (seen.current !== null && requests.length > seen.current && 'Notification' in window && Notification.permission === 'granted') {
+      new Notification('BroDrive Control: access request', { body: `${requests[0]?.name || requests[0]?.email || 'Someone'} wants access. Open Team to approve.` });
+    }
+    seen.current = requests.length;
+  }, [requests.length]);
+  useEffect(() => { if (me.role === 'owner' && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => undefined); }, [me.role]);
   useEffect(() => { document.title = `${openSos.length ? `(${openSos.length} SOS) ` : ''}${cur.label} · BroDrive Control`; }, [cur, openSos.length]);
   let group = '';
   return (
@@ -121,8 +136,7 @@ function otpError(e: any): string {
 
 /** Staff sign in with a one-time code sent to their mobile. The owner number is filled in. */
 function Login() {
-  const [phone, setPhone] = useState(OWNER_PHONES[0].replace(/^\+91/, ''));
-  const [other, setOther] = useState(false);
+  const phone = OWNER_PHONES[0].replace(/^\+91/, '');
   const [sent, setSent] = useState<ConfirmationResult | null>(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
@@ -155,33 +169,46 @@ function Login() {
       <form className="card" onSubmit={(e) => { e.preventDefault(); if (sent) verify(); else send(); }}>
         <div className="row"><Logo size={40} /><div><h1>BroDrive Control</h1><div className="muted">Sign in with a one-time code</div></div></div>
         {!sent ? <>
-          {other
-            ? <label className="f">Your mobile number<div className="row" style={{ gap: 8 }}><span className="chip">+91</span><input className="input grow" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} autoFocus /></div></label>
-            : <div className="otp-to"><span className="small muted">Code will be sent to</span><b>{fmtPhone(full)}</b></div>}
+          <div className="otp-to"><span className="small muted">Owner sign-in. Code goes to</span><b>{fmtPhone(full)}</b></div>
           <button className="btn primary" disabled={busy || !configured || phone.replace(/\D/g, '').length !== 10}>{busy ? 'Sending…' : 'Send OTP'}</button>
-          {teamOpen && <button type="button" className="btn link" onClick={() => { setOther(!other); setPhone(other ? OWNER_PHONES[0].replace(/^\+91/, '') : ''); setErr(''); }}>{other ? 'Use the owner number' : 'Team member? Use your own number'}</button>}
+          {teamOpen && <button type="button" className="btn" disabled={busy || !configured} onClick={async () => { setErr(''); try { await signInWithPopup(auth!, new GoogleAuthProvider()); } catch (e: any) { if (!String(e?.code).includes('popup-closed')) setErr(e?.message ?? 'Google sign-in failed'); } }}>Team member? Sign in with Google</button>}
         </> : <>
           <div className="otp-to"><span className="small muted">Enter the 6-digit code sent to</span><b>{fmtPhone(full)}</b></div>
           <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus placeholder="••••••" aria-label="One-time code" />
           <button className="btn primary" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Open Control'}</button>
-          <button type="button" className="btn link" disabled={busy} onClick={() => { setSent(null); setErr(''); }}>Change number or resend</button>
+          <button type="button" className="btn link" disabled={busy} onClick={() => { setSent(null); setErr(''); }}>Resend code</button>
         </>}
         {err && <div className="chip bad">{err}</div>}
         {!configured && <div className="chip warn">Sign-in turns on once the BroDrive Firebase project is connected.</div>}
-        <div className="small muted">{teamOpen ? 'Only BroDrive team numbers can open this panel.' : 'Only the BroDrive owner can open this panel.'} Every action is recorded in the audit log.</div>
+        <div className="small muted">{teamOpen ? 'Team members get in only after the owner approves them.' : 'Only the BroDrive owner can open this panel.'} Every action is recorded in the audit log.</div>
         <div id="otp-captcha" />
       </form>
     </div>
   );
 }
 
-function NotStaff({ user }: { user: User }) {
+/** Signed in but not on the team: send the owner an access request and wait for approval. */
+function RequestAccess({ user }: { user: User }) {
+  const [req, setReq] = useState<Record<string, any> | null | undefined>(undefined);
+  useEffect(() => onSnapshot(doc(fs!, 'accessRequests', user.uid), (d) => setReq(d.exists() ? d.data() : null), () => setReq(null)), [user.uid]);
+  useEffect(() => {
+    if (req !== null) return; // already asked (or still loading)
+    const data = { name: (user.displayName ?? '').slice(0, 80), email: user.email ?? '', phone: user.phoneNumber ?? '', status: 'pending', at: Date.now() };
+    setDoc(doc(fs!, 'accessRequests', user.uid), data).then(() => {
+      // Email the owner through the website backend (free). Text body avoids a CORS preflight.
+      if (NOTIFY_URL) fetch(NOTIFY_URL, { method: 'POST', body: JSON.stringify({ action: 'controlAccess', name: data.name, email: data.email }) }).catch(() => undefined);
+    }).catch(() => undefined);
+  }, [req, user]);
+  const who = user.email ?? fmtPhone(user.phoneNumber ?? '');
   return (
     <div className="login">
       <div className="card">
-        <h1>No access</h1>
-        <div className="muted">{fmtPhone(user.phoneNumber ?? user.email ?? 'This account')} is not on the BroDrive team. Ask the owner to add this number under Team.</div>
-        <button className="btn" onClick={() => signOut(auth!)}>Use another number</button>
+        <div className="row"><Logo size={40} /><div><h1>{req?.status === 'rejected' ? 'Access not approved' : 'Waiting for approval'}</h1><div className="muted">{who}</div></div></div>
+        {req?.status === 'rejected'
+          ? <div className="muted">The owner did not approve access for this account. Contact the BroDrive owner if this is a mistake.</div>
+          : <><div className="muted">The BroDrive owner has been asked to approve you. This page opens Control by itself as soon as they do. You can keep it open or come back later.</div>
+              <div className="chip warn">Request sent {req?.at ? new Date(req.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'just now'}</div></>}
+        <button className="btn" onClick={() => signOut(auth!)}>Sign out</button>
       </div>
       <Overlays />
     </div>

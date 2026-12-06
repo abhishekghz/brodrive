@@ -9,7 +9,13 @@ service cloud.firestore {
     // The owner number is always owner, so Control works even before the role is recorded.
     // Keep in step with OWNER_PHONES (functions) and VITE_OWNER_PHONES (admin).
     function ownerPhone() { return request.auth.token.get('phone_number', '') in ['+916202123608']; }
-    function role() { return ownerPhone() ? 'owner' : request.auth.token.get('role', ''); }
+    // Team roles live in staff/{uid}, written only by the owner after approving an access request.
+    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function role() {
+      return ownerPhone() ? 'owner'
+        : exists(staffPath()) ? get(staffPath()).data.role
+        : request.auth.token.get('role', '');
+    }
     function isStaff() { return signedIn() && role() in ['owner', 'ops', 'support', 'finance']; }
     function isOps() { return signedIn() && role() in ['owner', 'ops']; }
     function isFinance() { return signedIn() && role() in ['owner', 'finance']; }
@@ -114,7 +120,19 @@ service cloud.firestore {
     }
 
     // Staff-only areas
-    match /staff/{uid} { allow read: if isStaff(); allow write: if false; }
+    match /staff/{uid} {
+      allow read: if isStaff() || (signedIn() && me() == uid);
+      allow create, update: if signedIn() && role() == 'owner' && request.resource.data.role in ['ops', 'support', 'finance'];
+      allow delete: if signedIn() && role() == 'owner' && uid != me();
+    }
+    // Someone who is not on the team asks the owner for access. They can only create their own pending request.
+    match /accessRequests/{uid} {
+      allow read: if signedIn() && (me() == uid || role() == 'owner');
+      allow create: if signedIn() && me() == uid && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'status', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+      allow update, delete: if signedIn() && role() == 'owner';
+    }
     match /auditLog/{id} { allow read: if signedIn() && role() == 'owner'; allow write: if false; }
     match /stats/{day} { allow read: if isStaff(); allow write: if false; }
     match /outbox/{id} { allow read: if isOps(); allow write: if false; }

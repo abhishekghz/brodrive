@@ -177,30 +177,97 @@ SELF = {**{c["id"]: c for c in DEFAULTS["self"]}, **{c["id"]: c for c in SELF_CA
 # --------------------------------------------------------------------------------------
 # SVG bits
 # --------------------------------------------------------------------------------------
-MARK = ('<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#FFB703"/>'
-        '<path d="M28 15h11.5a8.5 8.5 0 0 1 0 17H28zM28 32h13.5a8.5 8.5 0 0 1 0 17H28z" fill="none" stroke="#0B0F17" stroke-width="6.5" stroke-linejoin="round"/>'
-        '<path d="M10 24h8M7 32h11M10 40h8" stroke="#0B0F17" stroke-width="4" stroke-linecap="round"/></svg>')
+# Same mark as the apps: a lowercase "b" whose bowl is a ring around a pin dot (header/footer are dark, so the mint tile is used)
+MARK = ('<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="28" fill="#5EEAD4"/>'
+        '<rect x="26" y="18" width="13" height="62" rx="6.5" fill="#062A28"/>'
+        '<circle cx="54" cy="58" r="17" fill="none" stroke="#062A28" stroke-width="12.5"/>'
+        '<circle cx="54" cy="58" r="6" fill="#E2367A"/></svg>')
 
-WHEELS = '<circle cx="{a}" cy="40" r="8.5" fill="#0B0F17"/><circle cx="{a}" cy="40" r="3.5" fill="#D9DDE4"/><circle cx="{b}" cy="40" r="8.5" fill="#0B0F17"/><circle cx="{b}" cy="40" r="3.5" fill="#D9DDE4"/>'
+WHEELS = '<circle cx="{a}" cy="40" r="8.5" fill="#062A28"/><circle cx="{a}" cy="40" r="3.5" fill="#D9DDE4"/><circle cx="{b}" cy="40" r="8.5" fill="#062A28"/><circle cx="{b}" cy="40" r="3.5" fill="#D9DDE4"/>'
 SPRITE = (
     '<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
     '<symbol id="car-hatch" viewBox="0 0 120 52"><path fill="currentColor" d="M10 40v-6c0-4 2-6 6-7l16-4 12-11c2-2 4-3 7-3h29c3 0 5 1 7 3l9 12 6 2c3 1 4 3 4 6v8z"/>'
-    '<path fill="#0B0F17" opacity=".82" d="M47 13h15v11H36zM66 13h14c2 0 3 .5 4 2l6 9H66z"/>' + WHEELS.format(a=30, b=88) + '</symbol>'
+    '<path fill="#062A28" opacity=".82" d="M47 13h15v11H36zM66 13h14c2 0 3 .5 4 2l6 9H66z"/>' + WHEELS.format(a=30, b=88) + '</symbol>'
     '<symbol id="car-sedan" viewBox="0 0 120 52"><path fill="currentColor" d="M5 40v-5c0-4 2-6 6-7l20-4 14-11c2-1.6 4-2.4 7-2.4h24c3 0 5 1 7 3l11 10 15 3c4 1 6 3 6 7v6z"/>'
-    '<path fill="#0B0F17" opacity=".82" d="M49 14h12v10H37zM65 14h11c2 0 3 .5 4 1.5l8 8.5H65z"/>' + WHEELS.format(a=28, b=94) + '</symbol>'
+    '<path fill="#062A28" opacity=".82" d="M49 14h12v10H37zM65 14h11c2 0 3 .5 4 1.5l8 8.5H65z"/>' + WHEELS.format(a=28, b=94) + '</symbol>'
     '<symbol id="car-suv" viewBox="0 0 120 52"><path fill="currentColor" d="M6 40v-9c0-3 2-5 5-6l18-4 11-12c2-2 4-3 7-3h45c3 0 5 1 6 3l7 13 7 2c3 1 4 3 4 6v10z"/>'
-    '<path fill="#0B0F17" opacity=".82" d="M45 10h17v11H35zM66 10h20c2 0 3 1 4 2l5 9H66z"/>' + WHEELS.format(a=30, b=92) + '</symbol>'
+    '<path fill="#062A28" opacity=".82" d="M45 10h17v11H35zM66 10h20c2 0 3 1 4 2l5 9H66z"/>' + WHEELS.format(a=30, b=92) + '</symbol>'
     '<symbol id="car-jeep" viewBox="0 0 120 52"><path fill="currentColor" d="M8 40V27c0-2 1-3 3-3h22l7-14c1-2 2-3 4-3h44c2 0 3 1 3 3v14h20c2 0 3 1 3 3v13z"/>'
-    '<rect x="108" y="22" width="7" height="16" rx="3" fill="#0B0F17"/><path fill="#0B0F17" opacity=".82" d="M45 11h17v11H38zM66 11h18v11H66z"/>' + WHEELS.format(a=28, b=90) + '</symbol>'
+    '<rect x="108" y="22" width="7" height="16" rx="3" fill="#062A28"/><path fill="#062A28" opacity=".82" d="M45 11h17v11H38zM66 11h18v11H66z"/>' + WHEELS.format(a=28, b=90) + '</symbol>'
     '<symbol id="car-van" viewBox="0 0 120 52"><path fill="currentColor" d="M4 40v-9c0-3 1-5 3-7l12-14c2-2 4-3 7-3h83c4 0 7 3 7 7v26z"/>'
-    '<path fill="#0B0F17" opacity=".82" d="M22 12h14v12H12zM40 12h16v12H40zM60 12h16v12H60zM80 12h16v12H80zM100 12h9v12h-9z"/>' + WHEELS.format(a=26, b=96) + '</symbol>'
-    '<symbol id="car-bike" viewBox="0 0 120 52"><circle cx="28" cy="38" r="11" fill="none" stroke="#0B0F17" stroke-width="5"/><circle cx="92" cy="38" r="11" fill="none" stroke="#0B0F17" stroke-width="5"/>'
-    '<path fill="currentColor" d="M40 34h28l10-14h10l-6-8h10l8 12-6 2-12 8H40c-4 0-6-2-6-4s2-4 6-4z"/><path fill="currentColor" d="M44 22h22l-4 10H40z"/><rect x="50" y="16" width="16" height="6" rx="3" fill="#0B0F17"/></symbol>'
-    '<symbol id="car-scooter" viewBox="0 0 120 52"><circle cx="30" cy="40" r="9" fill="none" stroke="#0B0F17" stroke-width="5"/><circle cx="90" cy="40" r="9" fill="none" stroke="#0B0F17" stroke-width="5"/>'
+    '<path fill="#062A28" opacity=".82" d="M22 12h14v12H12zM40 12h16v12H40zM60 12h16v12H60zM80 12h16v12H80zM100 12h9v12h-9z"/>' + WHEELS.format(a=26, b=96) + '</symbol>'
+    '<symbol id="car-bike" viewBox="0 0 120 52"><circle cx="28" cy="38" r="11" fill="none" stroke="#062A28" stroke-width="5"/><circle cx="92" cy="38" r="11" fill="none" stroke="#062A28" stroke-width="5"/>'
+    '<path fill="currentColor" d="M40 34h28l10-14h10l-6-8h10l8 12-6 2-12 8H40c-4 0-6-2-6-4s2-4 6-4z"/><path fill="currentColor" d="M44 22h22l-4 10H40z"/><rect x="50" y="16" width="16" height="6" rx="3" fill="#062A28"/></symbol>'
+    '<symbol id="car-scooter" viewBox="0 0 120 52"><circle cx="30" cy="40" r="9" fill="none" stroke="#062A28" stroke-width="5"/><circle cx="90" cy="40" r="9" fill="none" stroke="#062A28" stroke-width="5"/>'
     '<path fill="currentColor" d="M16 38c0-9 7-16 17-16h22l5 10h14l10-20h7l-9 27c-1 2-2 3-4 3H22c-4 0-6-2-6-4z"/><path fill="currentColor" d="M82 6h12v5H80z"/>'
-    '<rect x="22" y="15" width="30" height="6" rx="3" fill="#0B0F17"/></symbol>'
+    '<rect x="22" y="15" width="30" height="6" rx="3" fill="#062A28"/></symbol>'
     '</svg>'
 )
+
+def hero_map():
+    """Animated background for hero sections: Chandigarh's sector grid (tilted like the real city),
+    with rides drawing their route and a vehicle dot travelling along it, as in the app's live tracking."""
+    W, H, G = 132, 92, 30           # sector block size and road width
+    cols, rows = 13, 10
+    X = lambda i: i * (W + G) - G / 2   # road centre lines
+    Y = lambda j: j * (H + G) - G / 2
+    blocks = []
+    for i in range(cols):
+        for j in range(rows):
+            park = (i == 6 and j in (2, 3, 4, 5)) or (i, j) in ((2, 7), (9, 1), (10, 6))
+            blocks.append(f'<rect x="{i*(W+G)}" y="{j*(H+G)}" width="{W}" height="{H}" rx="10" class="{"pk" if park else "sb"}"/>')
+    routes = [  # each ride follows the roads: list of (col, row) road intersections
+        [(1, 8), (4, 8), (4, 5), (8, 5), (8, 2), (11, 2)],
+        [(12, 9), (10, 9), (10, 6), (6, 6), (6, 3), (2, 3), (2, 1)],
+        [(3, 0), (3, 4), (7, 4), (7, 7), (9, 7)],
+    ]
+    rides = []
+    for n, pts in enumerate(routes):
+        xy = [(X(i), Y(j)) for i, j in pts]
+        d = "M" + " L".join(f"{x:.0f} {y:.0f}" for x, y in xy)
+        ln = sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(xy, xy[1:]))
+        dur = 9 + n * 2.5
+        begin = f"{n * 2.2:.1f}s"
+        (sx, sy), (ex, ey) = xy[0], xy[-1]
+        rides.append(
+            f'<path d="{d}" class="rt"/>'
+            f'<path d="{d}" class="rt-live" style="--len:{ln:.0f};--dur:{dur}s;animation-delay:{begin}" pathLength="{ln:.0f}"/>'
+            f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="9" class="pin-a"><animate attributeName="r" values="7;15;7" dur="2.4s" begin="{begin}" repeatCount="indefinite"/></circle>'
+            f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="6" class="pin-a2"/>'
+            f'<rect x="{ex-6:.0f}" y="{ey-6:.0f}" width="12" height="12" rx="3" class="pin-b"/>'
+            f'<g class="veh"><circle r="11" class="veh-halo"/><circle r="6.5" class="veh-dot"/>'
+            f'<animateMotion dur="{dur}s" begin="{begin}" repeatCount="indefinite" path="{d}" keyPoints="0;1;1" keyTimes="0;0.82;1" calcMode="linear"/></g>')
+    gw, gh = cols * (W + G), rows * (H + G)
+    return (f'<div class="hero-map" aria-hidden="true"><svg viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid slice">'
+            f'<g transform="translate(700 400) rotate(-34) translate({-gw/2:.0f} {-gh/2:.0f})">{"".join(blocks)}{"".join(rides)}</g></svg></div>')
+
+HERO_MAP = hero_map()
+
+def routes_ticker():
+    """Slowly scrolling strip of popular routes and fares under the home hero (pauses on hover)."""
+    names = ["Shimla", "Manali", "Delhi", "Amritsar", "Kasauli", "Dharamshala", "Haridwar", "Ludhiana", "Dehradun", "Katra", "Jaipur", "Patiala"]
+    items = "".join(f'<li><b>{e(n)}</b><span>{km_of(n)} km</span><em>{inr(oneway(CAB["sedan"], km_of(n)))}</em></li>' for n in names if km_of(n))
+    return (f'<div class="ticker" aria-label="Popular one-way sedan fares from Chandigarh"><div class="ticker-lbl">Chandigarh to</div>'
+            f'<div class="ticker-win"><ul class="ticker-track">{items}</ul><ul class="ticker-track" aria-hidden="true">{items}</ul></div></div>')
+
+def app_band(p):
+    return f'''<section class="app-band"><div class="container app-grid">
+  <div class="app-copy">
+    <span class="kicker">Coming soon on Android &amp; iPhone</span>
+    <h2>The BroDrive app: ride the tricity in a tap</h2>
+    <p>Bike, auto, e-rickshaw and cabs across Chandigarh, Mohali and Panchkula. See the fare before you book, watch your captain arrive live, and share every trip with family.</p>
+    <ul class="app-points">
+      <li><b>Fair, upfront fares</b><span>Within government limits. Name your own price if you like.</span></li>
+      <li><b>Ride PIN &amp; live SOS</b><span>Your trip starts only with your PIN. One long-press reaches our safety team.</span></li>
+      <li><b>Captains keep 80%+</b><span>Drive your own bike, auto or cab and get paid every week.</span></li>
+    </ul>
+    <div class="app-cta"><a class="btn btn-primary" href="{wa("Hi BroDrive! Please tell me when the app launches.")}" rel="noopener">{ICONS["wa"]}Notify me at launch</a><a class="btn btn-ghost" href="{p}drive/">Drive with BroDrive</a></div>
+  </div>
+  <div class="phones" aria-hidden="true">
+    <div class="phone p1"><img src="{p}assets/img/app/rider.webp" alt="" width="390" height="844" loading="lazy"></div>
+    <div class="phone p2"><img src="{p}assets/img/app/captain.webp" alt="" width="390" height="844" loading="lazy"></div>
+  </div>
+</div></section>'''
 
 def car_visual(c):
     if c.get("image"):
@@ -247,7 +314,7 @@ def header(p, path):
         links.append(f'<a href="{url}"{cur}>{label}</a>')
     return f'''<a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="container hdr">
-  <a class="brand" href="{p}" aria-label="BroDrive home">{MARK}<span class="brand-word">Bro<b>Drive</b></span></a>
+  <a class="brand" href="{p}" aria-label="BroDrive home">{MARK}<span class="brand-word">bro<b>drive</b></span></a>
   <nav class="site-nav" aria-label="Main">{"".join(links)}</nav>
   <a class="btn btn-primary btn-sm hdr-call" href="{tel()}">{ICONS["phone"]}Call 24×7</a>
   <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span></button>
@@ -271,7 +338,7 @@ def footer(p):
     contact.append(f'<li><a href="https://wa.me/?text={urllib.parse.quote(share_txt)}" data-share rel="noopener">Share BroDrive with a friend</a></li>')
     return f'''<footer class="site-footer" id="contact"><div class="container">
   <div class="ft-grid">
-    <div class="ft-brand"><a class="brand" href="{p}" aria-label="BroDrive home">{MARK}<span class="brand-word">Bro<b>Drive</b></span></a>
+    <div class="ft-brand"><a class="brand" href="{p}" aria-label="BroDrive home">{MARK}<span class="brand-word">bro<b>drive</b></span></a>
       <p style="margin-top:14px">Cab service, outstation taxis and self-drive car rental in Chandigarh, Panchkula, Mohali, Punjab &amp; Haryana. Honest fares, clean cars, a bro on call 24×7.</p>{social()}</div>
     <div><h4>Services</h4><ul>
       <li><a href="{p}self-drive-car-rental-chandigarh/">Self drive cars Chandigarh</a></li>
@@ -559,11 +626,11 @@ def page(path, title, desc, body, schemas=(), og_type="website"):
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE["base_url"]}/assets/img/og-image.png"><meta name="twitter:card" content="summary_large_image">
 {gv}
-<meta name="theme-color" content="#0B0F17">
+<meta name="theme-color" content="#062A28">
 <link rel="icon" href="{p}assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{p}assets/img/apple-touch-icon.png">
-<link rel="preload" href="{p}assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{p}assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{p}assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{p}assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{p}assets/css/style.css?v={VER}">
 {ld}
 {gtag}</head>
@@ -933,7 +1000,7 @@ def features():
 
 def build_home():
     def body(p):
-        return f'''<section class="hero"><div class="container hero-grid">
+        return f'''<section class="hero">{HERO_MAP}<div class="container hero-grid">
   <div>
     <div class="eyebrow">Chandigarh<i></i>Panchkula<i></i>Mohali<i></i>Punjab<i></i>Haryana</div>
     <h1>Cab Service &amp; <em>Self-Drive</em> Car Rental in Chandigarh</h1>
@@ -943,6 +1010,7 @@ def build_home():
   </div>
   {booking()}
 </div></section>
+{routes_ticker()}
 
 <section><div class="container">
   <div class="sec-head"><span class="kicker">Three ways to ride</span><h2>Across town, out of town, or behind the wheel</h2><p>{"Book a city ride inside the tricity" if SITE["city_ride"] else "City rides inside the tricity are coming soon. Today, book"} a chauffeur-driven outstation cab anywhere in Punjab, Haryana &amp; Himachal – or drive yourself with a self-drive car from Chandigarh.</p></div>
@@ -953,7 +1021,7 @@ def build_home():
     <a class="mode dark" href="{p}car-rental-with-driver/"><h3>Outstation Cabs</h3><p>Hatchbacks to Tempo Travellers with experienced drivers.</p>
       <ul><li>One way &amp; round trip outstation</li><li>Local 4 hr / 8 hr packages</li><li>Airport &amp; railway transfers</li></ul>
       <span class="go">From ₹{CHEAP_CAB["km"]}/km →</span>{car_svg("sedan", "car-art")}</a>
-    <a class="mode amber" href="{p}self-drive-car-rental-chandigarh/"><h3>Self Drive · Chandigarh</h3><p>Your car, your playlist, your pace.</p>
+    <a class="mode accent" href="{p}self-drive-car-rental-chandigarh/"><h3>Self Drive · Chandigarh</h3><p>Your car, your playlist, your pace.</p>
       <ul><li>Swift to Thar &amp; XUV700</li><li>{RULES["selfKmPerDay"]} km/day free, or go unlimited</li><li>Doorstep delivery in Chandigarh</li></ul>
       <span class="go">From {inr(CHEAP_SELF["day"])}/day →</span>{car_svg("jeep", "car-art")}</a>
   </div>
@@ -970,6 +1038,7 @@ def build_home():
 </div></section>
 
 {safeher_band(p)}
+{app_band(p)}
 <section class="bg-ink"><div class="container">
   <div class="sec-head"><span class="kicker">How it works</span><h2>Booked in under a minute</h2></div>
   <div class="steps">
@@ -1045,7 +1114,7 @@ def rate_tables(p, which="both"):
 
 def hero_small(p, crumbs, h1, lead, side=None, badges=None):
     cr = " / ".join([f'<a href="{p}">Home</a>'] + [e(c) for c in crumbs])
-    return f'''<section class="hero compact"><div class="container hero-grid">
+    return f'''<section class="hero compact">{HERO_MAP}<div class="container hero-grid">
   <div><nav class="crumbs" aria-label="Breadcrumb">{cr}</nav><h1>{h1}</h1><p class="lead">{lead}</p>{chips(badges)}</div>
   {side or ""}
 </div></section>'''
@@ -1252,7 +1321,7 @@ def build_terms():
          body, [crumbs_schema([("Home", ""), ("Policies & terms", "terms/")])])
 
 def build_404():
-    doc_body = lambda p: f'''<section class="hero"><div class="container"><h1>Wrong turn, <em>bro</em>.</h1><p class="lead">This page doesn't exist. Let's get you back on the road.</p><div class="hero-cta"><a class="btn btn-primary" href="{SITE["base_url"]}/">Go home</a><a class="btn btn-ghost" href="{SITE["base_url"]}/rates/">See rates</a></div></div></section>'''
+    doc_body = lambda p: f'''<section class="hero">{HERO_MAP}<div class="container"><h1>Wrong turn, <em>bro</em>.</h1><p class="lead">This page doesn't exist. Let's get you back on the road.</p><div class="hero-cta"><a class="btn btn-primary" href="{SITE["base_url"]}/">Go home</a><a class="btn btn-ghost" href="{SITE["base_url"]}/rates/">See rates</a></div></div></section>'''
     page("404/", "Page not found | BroDrive", "Page not found.", doc_body)
     # GitHub Pages / most hosts serve /404.html for missing pages – use absolute asset links
     src = open(os.path.join(ROOT, "404", "index.html"), encoding="utf-8").read()
@@ -1271,6 +1340,9 @@ def version_static_pages():
         s = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com"><link rel="preconnect" href="https://fonts\.gstatic\.com" crossorigin>\n?', "", s)
         s = re.sub(r'<link href="https://fonts\.googleapis\.com/css2\?[^"]*" rel="stylesheet">\n?', "", s)
         s = re.sub(r'(\.\./assets/(?:css|js)/[\w.-]+?\.(?:css|js))(?:\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + ver + '"', s)
+        # keep the hand-written pages on the current brand mark, word and theme colour
+        s = re.sub(r'<svg viewBox="0 0 (?:64 64|100 100)" aria-hidden="true">.*?</svg><span class="brand-word">.*?</span>', lambda m: MARK + '<span class="brand-word">bro<b>drive</b></span>', s, count=1, flags=re.S)
+        s = re.sub(r'<meta name="theme-color" content="#[0-9A-Fa-f]{6}">', '<meta name="theme-color" content="#062A28">', s)
         open(fp, "w", encoding="utf-8").write(s)
 
 def build_assets():
@@ -1289,7 +1361,7 @@ def build_assets():
         with open(os.path.join(ROOT, SITE["indexnow_key"] + ".txt"), "w") as f:
             f.write(SITE["indexnow_key"])
     with open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8") as f:
-        f.write(f"User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: {SITE['base_url']}/sitemap.xml\n")
+        f.write(f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /control/\nDisallow: /ride/\n\nSitemap: {SITE['base_url']}/sitemap.xml\n")
 
 def build_backend():
     """backend/Code.gs = shared fare engine + API + default fleet. Paste this single file into Apps Script."""

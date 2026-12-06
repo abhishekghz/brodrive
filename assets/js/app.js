@@ -350,7 +350,7 @@
       roadRoute(a, b).then(function (rt) {
         if (id !== seq || !rt) return; // no road route: the straight-line estimate stays
         routeKm = Math.max(1, Math.round(rt.km * 10) / 10);
-        if (map && rt.coords.length > 1) line = window.L.polyline(rt.coords, { color: '#0B0F17', weight: 4, opacity: 0.75 }).addTo(map);
+        if (map && rt.coords.length > 1) line = window.L.polyline(rt.coords, { color: '#062A28', weight: 4, opacity: 0.75 }).addTo(map);
         calc();
       });
     }
@@ -710,4 +710,21 @@
   }
 
   $$('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
+
+  /* Motion: sections fade in as they scroll into view; the hero map's vehicles stop for reduced-motion users */
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) {
+    $$('.hero-map svg').forEach(function (svg) { if (svg.pauseAnimations) svg.pauseAnimations(); });
+  } else if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    $$('main .sec-head, .modes > *, .cars > *, .features > *, .steps > *, .routes > *, .areas > *, .faq details, .app-copy, .phones, .sh-band .container > *').forEach(function (el) {
+      if (el.getBoundingClientRect().top < window.innerHeight) return; // already on screen: leave as is
+      var sibs = el.parentNode ? Array.prototype.indexOf.call(el.parentNode.children, el) : 0;
+      el.style.transitionDelay = Math.min(sibs, 5) * 70 + 'ms';
+      el.classList.add('rv');
+      io.observe(el);
+    });
+  }
 })();

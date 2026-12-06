@@ -2,7 +2,7 @@
 window.BroTrack = (function () {
   'use strict';
   var B = window.BRO, API = B.site.api;
-  var CAR = '<svg viewBox="0 0 24 24" fill="#FFB703" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2-1h9.6l-1-3H8.2zM7.5 14a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zm9 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg>';
+  var CAR = '<svg viewBox="0 0 24 24" fill="#5EEAD4" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2-1h9.6l-1-3H8.2zM7.5 14a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zm9 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg>';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function params() { var q = new URLSearchParams(location.search); return { id: q.get('id') || '', k: q.get('k') || '' }; }
@@ -101,7 +101,7 @@ window.BroTrack = (function () {
       if (p[4] && pts[i - 1] && !pts[i - 1][4]) pre.push([p[1], p[2]]); // join the two lines
     });
     layers.pre = pre.length > 1 ? L.polyline(pre, { color: '#E08A00', weight: 4, opacity: 0.8, dashArray: '6 8' }).addTo(m) : null;
-    layers.trip = trip.length > 1 ? L.polyline(trip, { color: '#0B0F17', weight: 5, opacity: 0.85 }).addTo(m) : null;
+    layers.trip = trip.length > 1 ? L.polyline(trip, { color: '#062A28', weight: 5, opacity: 0.85 }).addTo(m) : null;
   }
   return { API: API, B: B, esc: esc, params: params, geo: geo, hav: hav, ago: ago, mins: mins, map: map, icon: icon,
     geocode: geocode, route: route, get: get, post: post, loadLeaflet: loadLeaflet, drawPath: drawPath };

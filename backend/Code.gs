@@ -395,13 +395,13 @@ function book_(b) {
 function rowsHtml_(rec) {
   var rows = [
     ['Booking ID', '<b>' + esc_(rec.id) + '</b>'], ['Status', esc_(rec.status)], ['Service', esc_(rec.service)], ['Trip', esc_(rec.trip)],
-    ['Pickup', esc_(rec.pickup) + (rec.address ? '<br><span style="color:#5C6578">' + esc_(rec.address) + '</span>' : '')],
+    ['Pickup', esc_(rec.pickup) + (rec.address ? '<br><span style="color:#4B625F">' + esc_(rec.address) + '</span>' : '')],
     ['Drop', esc_(rec.destination) + (rec.km && rec.destination ? ' (~' + esc_(rec.km) + ' km)' : '')],
     ['Route map', rec.pickupGeo && rec.dropGeo ? '<a href="https://www.google.com/maps/dir/?api=1&origin=' + esc_(rec.pickupGeo) + '&destination=' + esc_(rec.dropGeo) + '">Open in Google Maps</a>' : ''],
     [rec.service === 'Self drive' || rec.service === 'Bike rental' ? 'Pickup time' : 'Date & time', esc_(rec.start)],
     [rec.service === 'Self drive' || rec.service === 'Bike rental' ? 'Return time' : 'Return date', esc_(rec.end)],
     ['Car', esc_(rec.carName)],
-    ['Estimated fare', '<b>' + BroFare.inr(Number(rec.estimate) || 0) + '</b><br><span style="color:#5C6578;font-size:13px">' + esc_(rec.fareDetail).replace(/\n/g, '<br>') + '</span>'],
+    ['Estimated fare', '<b>' + BroFare.inr(Number(rec.estimate) || 0) + '</b><br><span style="color:#4B625F;font-size:13px">' + esc_(rec.fareDetail).replace(/\n/g, '<br>') + '</span>'],
     ['Final fare', rec.finalFare ? '<b>' + BroFare.inr(Number(rec.finalFare)) + '</b>' : ''],
     ['Vehicle no.', esc_(rec.vehicleNo)], ['Driver', esc_(rec.driverName) + (rec.driverPhone ? ' · ' + esc_(rec.driverPhone) : '')],
     ['Customer', esc_(rec.name) + ' · ' + esc_(rec.mobile) + (rec.email ? ' · ' + esc_(rec.email) : '')],
@@ -411,18 +411,18 @@ function rowsHtml_(rec) {
     ['Km covered', rec.kmCovered ? esc_(rec.kmCovered) + ' km' : '']
   ];
   return '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">' + rows.filter(function (r) { return r[1]; }).map(function (r) {
-    return '<tr><td style="padding:8px 12px 8px 0;color:#5C6578;vertical-align:top;white-space:nowrap;border-bottom:1px solid #EEE">' + r[0] + '</td><td style="padding:8px 0;border-bottom:1px solid #EEE">' + r[1] + '</td></tr>';
+    return '<tr><td style="padding:8px 12px 8px 0;color:#4B625F;vertical-align:top;white-space:nowrap;border-bottom:1px solid #EEE">' + r[0] + '</td><td style="padding:8px 0;border-bottom:1px solid #EEE">' + r[1] + '</td></tr>';
   }).join('') + '</table>';
 }
 
 function wrap_(title, inner) {
-  return '<div style="background:#F6F5F1;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#161B26">' +
+  return '<div style="background:#F5F8F7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#0E1F1D">' +
     '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">' +
-    '<div style="background:#0B0F17;padding:18px 24px"><span style="font:800 24px Arial,sans-serif;color:#fff">Bro<span style="color:#FFB703">Drive</span></span></div>' +
-    '<div style="height:4px;background:#FFB703"></div>' +
+    '<div style="background:#062A28;padding:18px 24px"><span style="font:800 24px Arial,sans-serif;color:#fff">Bro<span style="color:#5EEAD4">Drive</span></span></div>' +
+    '<div style="height:4px;background:#5EEAD4"></div>' +
     '<div style="padding:24px"><h2 style="margin:0 0 12px;font-size:20px">' + title + '</h2>' + inner + '</div>' +
-    '<div style="padding:16px 24px;background:#FAFAF7;color:#5C6578;font-size:12px">BroDrive · Cab service &amp; self-drive cars, Chandigarh · 24×7 · Call/WhatsApp ' + esc_(DEFAULTS.phone) +
-    (DEFAULTS.instagram || DEFAULTS.facebook ? '<br>' + [[DEFAULTS.instagram, 'Instagram'], [DEFAULTS.facebook, 'Facebook']].filter(function (x) { return x[0]; }).map(function (x) { return '<a href="' + x[0] + '" style="color:#5C6578">' + x[1] + '</a>'; }).join(' · ') : '') + '</div>' +
+    '<div style="padding:16px 24px;background:#F1F6F5;color:#4B625F;font-size:12px">BroDrive · Cab service &amp; self-drive cars, Chandigarh · 24×7 · Call/WhatsApp ' + esc_(DEFAULTS.phone) +
+    (DEFAULTS.instagram || DEFAULTS.facebook ? '<br>' + [[DEFAULTS.instagram, 'Instagram'], [DEFAULTS.facebook, 'Facebook']].filter(function (x) { return x[0]; }).map(function (x) { return '<a href="' + x[0] + '" style="color:#4B625F">' + x[1] + '</a>'; }).join(' · ') : '') + '</div>' +
     '</div></div>';
 }
 
@@ -432,8 +432,8 @@ function mailOwnerNew_(rec) {
     subject: 'New booking ' + rec.id + ' – ' + rec.name + ' – ' + rec.service + ' – ' + rec.start,
     htmlBody: wrap_('New booking received', '<p>Call the customer to confirm, then update the status in the admin panel.</p>' +
       (rec.source ? '<p>Came from: <b>' + esc_(rec.source) + '</b></p>' : '') + rowsHtml_(rec) +
-      (rec.driverToken ? '<p style="font-size:13px;color:#5C6578">Driver tracking link (send to the driver): <a href="' + driverUrl_(rec) + '">' + driverUrl_(rec) + '</a></p>' : '') +
-      '<p style="margin-top:18px"><a href="tel:+91' + rec.mobile + '" style="background:#FFB703;color:#0B0F17;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">Call ' + esc_(rec.name) + '</a> &nbsp; ' +
+      (rec.driverToken ? '<p style="font-size:13px;color:#4B625F">Driver tracking link (send to the driver): <a href="' + driverUrl_(rec) + '">' + driverUrl_(rec) + '</a></p>' : '') +
+      '<p style="margin-top:18px"><a href="tel:+91' + rec.mobile + '" style="background:#5EEAD4;color:#062A28;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">Call ' + esc_(rec.name) + '</a> &nbsp; ' +
       '<a href="https://wa.me/91' + rec.mobile + '" style="background:#1FAF54;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">WhatsApp</a></p>')
   });
 }
@@ -444,7 +444,7 @@ function mailCustomerNew_(rec) {
     subject: 'Booking received – ' + rec.id + ' | BroDrive',
     htmlBody: wrap_('Thanks ' + esc_(rec.name.split(' ')[0]) + ', your booking is received!',
       '<p>We’ll call you on <b>' + esc_(rec.mobile) + '</b> shortly to confirm the car and driver details. Keep your booking ID handy.</p>' +
-      rowsHtml_(rec) + '<p style="color:#5C6578;font-size:13px;margin-top:16px">The fare shown is an estimate. Toll, parking, state tax and GST (cabs) are extra. Self-drive bookings need an original driving licence, Aadhaar and a refundable security deposit at pickup.</p>')
+      rowsHtml_(rec) + '<p style="color:#4B625F;font-size:13px;margin-top:16px">The fare shown is an estimate. Toll, parking, state tax and GST (cabs) are extra. Self-drive bookings need an original driving licence, Aadhaar and a refundable security deposit at pickup.</p>')
   });
 }
 
@@ -651,7 +651,7 @@ function mailPartnerJob_(pid, rec) {
       '<p><a href="' + siteUrl_() + '/partner/">Open partner dashboard</a></p>' +
       '<table style="font-size:14px">' + [['Booking', rec.id], ['Trip', rec.service + ' – ' + rec.trip], ['Pickup', rec.pickup + (rec.address ? ', ' + rec.address : '')],
         ['Drop', rec.destination], ['Time', rec.start], ['Car', rec.vehicleNo], ['Your payout', rec.partnerPayout ? BroFare.inr(Number(rec.partnerPayout)) : 'as agreed']]
-        .filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td style="color:#5C6578;padding:4px 12px 4px 0">' + r[0] + '</td><td>' + esc_(r[1]) + '</td></tr>'; }).join('') + '</table>') });
+        .filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td style="color:#4B625F;padding:4px 12px 4px 0">' + r[0] + '</td><td>' + esc_(r[1]) + '</td></tr>'; }).join('') + '</table>') });
 }
 
 /* ===================== Live tracking ===================== */
@@ -810,14 +810,14 @@ function sheet_(name, cols) {
   var w = sh.getLastColumn(), have = w ? sh.getRange(1, 1, 1, w).getValues()[0].map(String) : [];
   var missing = cols.filter(function (c) { return have.indexOf(c) < 0; });
   if (missing.length) {
-    sh.getRange(1, w + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#FFB703');
+    sh.getRange(1, w + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#5EEAD4');
     sh.getRange(1, w + 1, sh.getMaxRows(), missing.length).setNumberFormat('@');
   }
   return sh;
 }
 
 function head_(sh, cols) {
-  sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#FFB703');
+  sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#5EEAD4');
   sh.setFrozenRows(1);
   sh.getRange(1, 1, sh.getMaxRows(), cols.length).setNumberFormat('@');
 }

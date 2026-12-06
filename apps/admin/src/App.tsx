@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut, type ConfirmationResult, type User } from 'firebase/auth';
-import { auth, configured, OWNER_PHONES } from './firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, configured, fs, OWNER_PHONES } from './firebase';
 import { call, useCollection } from './data';
 import { Logo, Overlays } from './ui';
 import { Overview } from './pages/Overview';
@@ -127,6 +128,9 @@ function Login() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const verifier = useRef<RecaptchaVerifier | null>(null);
+  // Team members can sign in only after the owner unlocks it on the Team page.
+  const [teamOpen, setTeamOpen] = useState(false);
+  useEffect(() => { if (fs) getDoc(doc(fs, 'config/control')).then((d) => setTeamOpen(d.get('teamLogin') === true)).catch(() => undefined); }, []);
   const full = '+91' + phone.replace(/\D/g, '').slice(-10);
 
   const send = async () => {
@@ -155,7 +159,7 @@ function Login() {
             ? <label className="f">Your mobile number<div className="row" style={{ gap: 8 }}><span className="chip">+91</span><input className="input grow" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} autoFocus /></div></label>
             : <div className="otp-to"><span className="small muted">Code will be sent to</span><b>{fmtPhone(full)}</b></div>}
           <button className="btn primary" disabled={busy || !configured || phone.replace(/\D/g, '').length !== 10}>{busy ? 'Sending…' : 'Send OTP'}</button>
-          <button type="button" className="btn link" onClick={() => { setOther(!other); setPhone(other ? OWNER_PHONES[0].replace(/^\+91/, '') : ''); setErr(''); }}>{other ? 'Use the owner number' : 'Team member? Use your own number'}</button>
+          {teamOpen && <button type="button" className="btn link" onClick={() => { setOther(!other); setPhone(other ? OWNER_PHONES[0].replace(/^\+91/, '') : ''); setErr(''); }}>{other ? 'Use the owner number' : 'Team member? Use your own number'}</button>}
         </> : <>
           <div className="otp-to"><span className="small muted">Enter the 6-digit code sent to</span><b>{fmtPhone(full)}</b></div>
           <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus placeholder="••••••" aria-label="One-time code" />
@@ -164,7 +168,7 @@ function Login() {
         </>}
         {err && <div className="chip bad">{err}</div>}
         {!configured && <div className="chip warn">Sign-in turns on once the BroDrive Firebase project is connected.</div>}
-        <div className="small muted">Only BroDrive team numbers can open this panel. Every action is recorded in the audit log.</div>
+        <div className="small muted">{teamOpen ? 'Only BroDrive team numbers can open this panel.' : 'Only the BroDrive owner can open this panel.'} Every action is recorded in the audit log.</div>
         <div id="otp-captcha" />
       </form>
     </div>

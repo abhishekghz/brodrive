@@ -17,6 +17,12 @@ service cloud.firestore {
     function onlyFields(allowed) { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(allowed); }
     function phoneOk(p) { return p is string && p.matches('^\\+?[0-9]{10,13}$'); }
 
+    // Control sign-in screen settings: anyone can read whether team sign-in is unlocked; only the owner changes it.
+    match /config/control {
+      allow read: if true;
+      allow write: if signedIn() && role() == 'owner' && request.resource.data.keys().hasOnly(['teamLogin', 'updatedAt', 'updatedBy']) && request.resource.data.teamLogin is bool;
+    }
+
     // Public app settings (prices, services, banners)
     match /config/{doc} {
       allow read: if signedIn();

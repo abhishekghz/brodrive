@@ -53,9 +53,6 @@ function doGet(e) {
   var a = (e && e.parameter && e.parameter.action) || '';
   try {
     if (a === 'catalog') return json_(catalog_());
-    if (a === 'controlAccess') return json_(controlAccess_(b));
-    if (a === 'ownerCode') return json_(ownerCode_());
-    if (a === 'ownerVerify') return json_(ownerVerify_(b));
     if (a === 'track') return json_(track_(e.parameter));
     return json_({ ok: true, service: 'BroDrive API' });
   } catch (x) { return json_({ ok: false, error: msg_(x) }); }
@@ -69,6 +66,9 @@ function doPost(e) {
     if (a === 'ping') return json_(ping_(b));
     if (PARTNER[a]) return json_(PARTNER[a](b));
     if (a === 'track') return json_(track_(b));
+    if (a === 'controlAccess') return json_(controlAccess_(b));
+    if (a === 'ownerCode') return json_(ownerCode_());
+    if (a === 'ownerVerify') return json_(ownerVerify_(b));
     if (a === 'catalog') return json_(catalog_());
     var fn = ADMIN[a];
     if (!fn) throw new Error('Unknown action');

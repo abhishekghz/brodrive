@@ -1,0 +1,37 @@
+# Dependencies and build output
+node_modules/
+dist/
+lib/
+!mobile/**/lib/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.apk
+*.aab
+*.ipa
+
+# Firebase
+.firebase/
+.firebaserc
+*-debug.log
+functions/.runtimeconfig.json
+functions/.secret.local
+
+# Secrets and signing — never commit these
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+
+# Local machine
+local.properties
+.idea/
+.vscode/
+.DS_Store
+*.tsbuildinfo

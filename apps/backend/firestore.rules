@@ -1,0 +1,116 @@
+rules_version = '2';
+// BroDrive Firestore rules.
+// Money, status changes and matching happen only in Cloud Functions (admin SDK bypasses these rules).
+// Apps can read what belongs to them and write only a few harmless fields.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() { return request.auth.token.role; }
+    function isStaff() { return signedIn() && role() in ['owner', 'ops', 'support', 'finance']; }
+    function isOps() { return signedIn() && role() in ['owner', 'ops']; }
+    function isFinance() { return signedIn() && role() in ['owner', 'finance']; }
+    function approvedCaptain() { return signedIn() && request.auth.token.captain == true; }
+    function onlyFields(allowed) { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(allowed); }
+    function phoneOk(p) { return p is string && p.matches('^\\+?[0-9]{10,13}$'); }
+
+    // Public app settings (prices, services, banners)
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if false; // only via adminSavePricing / adminSaveAppConfig (validated)
+    }
+
+    // Rider profile. wallet, cancelDue, blocked, rating are server-only.
+    match /riders/{uid} {
+      allow read: if signedIn() && (me() == uid || isStaff());
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'gender', 'phone', 'emergencyContacts', 'savedPlaces', 'language', 'createdAt', 'safeHerDefault', 'autoShareNight'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+      allow update: if signedIn() && me() == uid
+        && onlyFields(['name', 'email', 'gender', 'emergencyContacts', 'savedPlaces', 'language', 'safeHerDefault', 'autoShareNight'])
+        && (!('emergencyContacts' in request.resource.data) || request.resource.data.emergencyContacts.size() <= 5);
+    }
+
+    // Devices (FCM tokens) for any signed-in user
+    match /users/{uid}/devices/{deviceId} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    // Captain profile: written through captainSave so it is validated; read by self and staff.
+    match /captains/{uid} {
+      allow read: if signedIn() && (me() == uid || isStaff());
+      allow write: if false;
+      match /docs/{docKey} { allow read: if signedIn() && (me() == uid || isStaff()); allow write: if false; }
+      match /sessions/{id} { allow read: if isStaff(); allow write: if false; }
+    }
+
+    // Live captain position. Approved captains write their own; nobody else reads it except staff.
+    match /captainLocations/{uid} {
+      allow read: if isStaff() || (signedIn() && me() == uid);
+      allow update: if approvedCaptain() && me() == uid
+        && onlyFields(['lat', 'lng', 'geohash', 'heading', 'speed', 'accuracy', 'updatedAt'])
+        && request.resource.data.lat is number && request.resource.data.lng is number;
+      allow create, delete: if false;
+    }
+
+    // Ride offers: a captain sees only offers addressed to them; responds via respondToOffer.
+    match /offers/{id} {
+      allow read: if signedIn() && (resource.data.captainId == me() || isStaff());
+      allow write: if false;
+    }
+
+    match /bookings/{id} {
+      allow read: if signedIn() && (resource.data.riderId == me() || resource.data.captainId == me() || isStaff());
+      allow write: if false;
+      // Ride PIN: only the rider sees it (captain must ask the rider).
+      match /private/{doc} { allow read: if signedIn() && (resource.data.riderId == me() || isStaff()); allow write: if false; }
+    }
+
+    // Live trip position: captain writes, rider of that trip and staff read.
+    match /liveTrips/{bookingId} {
+      allow read: if signedIn() && (resource.data.riderId == me() || resource.data.captainId == me() || isStaff());
+      allow update: if signedIn() && resource.data.captainId == me()
+        && onlyFields(['lat', 'lng', 'heading', 'speed', 'updatedAt', 'stoppedSince', 'trackedKm']);
+      allow create, delete: if false;
+    }
+
+    match /sosIncidents/{id} {
+      allow read: if signedIn() && (resource.data.raisedBy == me() || isStaff());
+      allow write: if false;
+    }
+    match /safetyChecks/{id} { allow read: if signedIn() && (resource.data.riderId == me() || isStaff()); allow write: if false; }
+
+    match /ledger/{id} { allow read: if signedIn() && (resource.data.captainId == me() || isFinance() || isOps()); allow write: if false; }
+    match /walletTx/{id} { allow read: if signedIn() && (resource.data.uid == me() || isFinance()); allow write: if false; }
+    match /payments/{id} { allow read: if signedIn() && (resource.data.uid == me() || isFinance()); allow write: if false; }
+
+    // Offers & coupons: staff manage directly; riders read active ones.
+    match /coupons/{code} {
+      allow read: if signedIn();
+      allow write: if isOps() && request.resource.data.value is number && request.resource.data.value >= 0;
+    }
+    match /couponUses/{id} { allow read: if isStaff(); allow write: if false; }
+
+    // Support tickets: rider/captain create and read their own; staff reply.
+    match /tickets/{id} {
+      allow create: if signedIn() && request.resource.data.uid == me() && request.resource.data.status == 'open'
+        && request.resource.data.message is string && request.resource.data.message.size() <= 2000;
+      allow read: if signedIn() && (resource.data.uid == me() || isStaff());
+      allow update: if isStaff();
+      match /messages/{m} {
+        allow read: if signedIn() && (get(/databases/$(database)/documents/tickets/$(id)).data.uid == me() || isStaff());
+        allow create: if signedIn() && request.resource.data.by == me() && request.resource.data.text.size() <= 2000
+          && (get(/databases/$(database)/documents/tickets/$(id)).data.uid == me() || isStaff());
+      }
+    }
+
+    // Staff-only areas
+    match /staff/{uid} { allow read: if isStaff(); allow write: if false; }
+    match /auditLog/{id} { allow read: if signedIn() && role() == 'owner'; allow write: if false; }
+    match /stats/{day} { allow read: if isStaff(); allow write: if false; }
+    match /outbox/{id} { allow read: if isOps(); allow write: if false; }
+    match /broadcasts/{id} { allow read: if isStaff(); allow write: if false; }
+    match /shareLinks/{t} { allow read, write: if false; }
+    match /mapCache/{k} { allow read, write: if false; }
+  }
+}

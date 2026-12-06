@@ -54,6 +54,8 @@ function doGet(e) {
   try {
     if (a === 'catalog') return json_(catalog_());
     if (a === 'controlAccess') return json_(controlAccess_(b));
+    if (a === 'ownerCode') return json_(ownerCode_());
+    if (a === 'ownerVerify') return json_(ownerVerify_(b));
     if (a === 'track') return json_(track_(e.parameter));
     return json_({ ok: true, service: 'BroDrive API' });
   } catch (x) { return json_({ ok: false, error: msg_(x) }); }
@@ -956,6 +958,68 @@ function controlAccess_(b) {
   });
   return { ok: true };
 }
+
+/* ---------- BroDrive Control: owner sign-in with a code sent by email ----------
+   Only the owner email (OWNER_EMAIL, or the Google account that owns this script) ever gets a code.
+   On a correct code this returns a Firebase custom token for uid "owner" with role "owner",
+   signed with the Firebase service account key stored in the FIREBASE_SA script property. */
+var OWNER_CODE_TTL = 600, OWNER_CODE_TRIES = 5, OWNER_CODE_SENDS = 5;
+function ownerCode_() {
+  var cache = CacheService.getScriptCache(), sends = Number(cache.get('oc:sends') || 0);
+  if (sends >= OWNER_CODE_SENDS) throw new Error('Too many codes sent. Please wait an hour and try again.');
+  firebaseSa_(); // fail early if sign-in isn't set up
+  var hex = Utilities.getUuid().replace(/-/g, ''), code = ('000000' + (parseInt(hex.slice(0, 12), 16) % 1000000)).slice(-6);
+  cache.put('oc:sends', String(sends + 1), 3600);
+  cache.put('oc:code', JSON.stringify({ h: sha256_(code), tries: 0 }), OWNER_CODE_TTL);
+  var to = ownerEmail_();
+  MailApp.sendEmail({
+    to: to, name: 'BroDrive Control', subject: code + ' is your BroDrive Control code',
+    htmlBody: wrap_('Your sign-in code',
+      '<p style="font-size:32px;letter-spacing:6px;font-weight:800;margin:8px 0">' + code + '</p>' +
+      '<p>Enter it on brodrive.in/control within 10 minutes.</p>' +
+      '<p style="color:#5B6B69;font-size:13px">If you didn’t ask for this, ignore it. Nobody can sign in without this code.</p>')
+  });
+  return { ok: true, to: maskEmail_(to) };
+}
+function ownerVerify_(b) {
+  var code = String(b.code || '').replace(/\D/g, '');
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var cache = CacheService.getScriptCache(), raw = cache.get('oc:code');
+    if (!raw) throw new Error('That code has expired. Send a new one.');
+    var st = JSON.parse(raw);
+    if (code.length !== 6 || sha256_(code) !== st.h) {
+      st.tries++;
+      if (st.tries >= OWNER_CODE_TRIES) { cache.remove('oc:code'); throw new Error('Too many wrong tries. Send a new code.'); }
+      cache.put('oc:code', JSON.stringify(st), OWNER_CODE_TTL);
+      throw new Error('That code is wrong. Check the email and try again.');
+    }
+    cache.remove('oc:code');
+  } finally { lock.releaseLock(); }
+  return { ok: true, token: ownerToken_() };
+}
+function firebaseSa_() {
+  var raw = prop_('FIREBASE_SA');
+  if (!raw) throw new Error('Owner sign-in is not set up yet (FIREBASE_SA script property is missing).');
+  var sa = JSON.parse(raw);
+  if (!sa.client_email || !sa.private_key) throw new Error('FIREBASE_SA is not a Firebase service account key.');
+  return sa;
+}
+function ownerToken_() {
+  var sa = firebaseSa_(), now = Math.floor(Date.now() / 1000);
+  var enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
+  var input = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({
+    iss: sa.client_email, sub: sa.client_email, iat: now, exp: now + 3600, uid: 'owner', claims: { role: 'owner' },
+    aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit'
+  });
+  var sig = Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(input, sa.private_key)).replace(/=+$/, '');
+  return input + '.' + sig;
+}
+function sha256_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s + '|' + ScriptApp.getScriptId())
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function maskEmail_(e) { var p = String(e).split('@'); return p[0].slice(0, 2) + '•••@' + (p[1] || ''); }
 
 function ownerEmail_() { return prop_('OWNER_EMAIL') || Session.getEffectiveUser().getEmail(); }
 function bookingsCc_() { // BOOKINGS_EMAIL script property overrides the site default (info@brodrive.in)

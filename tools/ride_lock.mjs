@@ -14,7 +14,12 @@ if (PW.length < 12) { console.error('Set RIDE_PASSWORD (12+ characters).'); proc
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'ride');
 const ITER = 310000;
-const salt = crypto.getRandomValues(new Uint8Array(16));
+// Reuse the current salt so devices that remembered the password stay unlocked after a rebuild.
+let salt = crypto.getRandomValues(new Uint8Array(16));
+try {
+  const prev = JSON.parse(fs.readFileSync(path.join(OUT, 'lock.js'), 'utf8').match(/var CFG = (\{.*?\});/)[1]);
+  if (prev.iter === ITER) salt = new Uint8Array(Buffer.from(prev.salt, 'base64'));
+} catch { /* first build */ }
 const b64 = (u) => Buffer.from(u).toString('base64');
 
 const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(PW), 'PBKDF2', false, ['deriveBits']);

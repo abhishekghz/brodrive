@@ -44,6 +44,7 @@ function setup() {
   Logger.log('Sheet: ' + ss.getUrl());
   Logger.log('Owner email: ' + owner);
   Logger.log(prop_('ADMIN_KEY') ? 'ADMIN_KEY is set.' : 'WARNING: ADMIN_KEY is not set yet (Project Settings → Script properties).');
+  Logger.log(connectControl_());
 }
 
 /* ---------- HTTP entry points ---------- */
@@ -83,7 +84,7 @@ var ADMIN = {
     return { ok: true, owner: ownerEmail_(), sheetUrl: db_().getUrl() };
   },
   bookings: function () {
-    var list = rows_(sheet_('Bookings', B_COLS)).map(clean_);
+    var list = rows_(sheet_('Bookings', B_COLS)).filter(function (r) { return r.service !== 'City ride'; }).map(clean_); // city rides: BroDrive Control only
     list.reverse();
     return { ok: true, bookings: list.slice(0, 1500), statuses: STATUSES };
   },
@@ -111,6 +112,7 @@ var ADMIN = {
       var emailed = false;
       if (b.notify && rec.email) { mailCustomerUpdate_(rec); emailed = true; }
       if (newPartner) { try { mailPartnerJob_(newPartner, rec); } catch (e) { console.error(e); } }
+      if (changes.length) { try { toControl_(rec); } catch (e) { console.error('control sync failed', e); } }
       return { ok: true, booking: clean_(rec), emailed: emailed };
     } finally { lock.releaseLock(); }
   },
@@ -389,6 +391,7 @@ function book_(b) {
   try { mailOwnerNew_(rec); } catch (e) { console.error('owner mail failed', e); }
   var emailed = false;
   if (email) { try { mailCustomerNew_(rec); emailed = true; } catch (e) { console.error('customer mail failed', e); } }
+  try { toControl_(rec); } catch (e) { console.error('control sync failed', e); }
   return { ok: true, id: rec.id, total: rec.estimate, emailed: emailed, trackUrl: rec.safeHer ? trackUrl_(rec) : undefined };
 }
 
@@ -433,7 +436,7 @@ function mailOwnerNew_(rec) {
     subject: 'New booking ' + rec.id + ' – ' + rec.name + ' – ' + rec.service + ' – ' + rec.start,
     htmlBody: wrap_('New booking received', '<p>Call the customer to confirm, then update the status in the admin panel.</p>' +
       (rec.source ? '<p>Came from: <b>' + esc_(rec.source) + '</b></p>' : '') + rowsHtml_(rec) +
-      (rec.driverToken ? '<p style="font-size:13px;color:#4B625F">Driver tracking link (send to the driver): <a href="' + driverUrl_(rec) + '">' + driverUrl_(rec) + '</a></p>' : '') +
+      (rec.driverToken && rec.source !== APP_SOURCE ? '<p style="font-size:13px;color:#4B625F">Driver tracking link (send to the driver): <a href="' + driverUrl_(rec) + '">' + driverUrl_(rec) + '</a></p>' : '') +
       '<p style="margin-top:18px"><a href="tel:+91' + rec.mobile + '" style="background:#5EEAD4;color:#062A28;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">Call ' + esc_(rec.name) + '</a> &nbsp; ' +
       '<a href="https://wa.me/91' + rec.mobile + '" style="background:#1FAF54;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">WhatsApp</a></p>')
   });
@@ -783,6 +786,7 @@ function tripEvent_(id, ev, st) {
     write_(sh, rec, B_COLS);
     CacheService.getScriptCache().remove('bk:' + id);
   } finally { lock.releaseLock(); }
+  try { toControl_(rec); } catch (e) { console.error('control sync failed', e); }
   if (ev === 'end') {
     try {
       MailApp.sendEmail({ to: ownerEmail_(), name: 'BroDrive Website', subject: 'Trip ended ' + rec.id + ' – ' + rec.kmCovered + ' km – ' + rec.name,
@@ -1005,14 +1009,229 @@ function firebaseSa_() {
 }
 function ownerToken_() {
   var sa = firebaseSa_(), now = Math.floor(Date.now() / 1000);
-  var enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
-  var input = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({
+  return jwt_(sa, {
     iss: sa.client_email, sub: sa.client_email, iat: now, exp: now + 3600, uid: 'owner', claims: { role: 'owner' },
     aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit'
   });
-  var sig = Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(input, sa.private_key)).replace(/=+$/, '');
-  return input + '.' + sig;
 }
+function jwt_(sa, claims) {
+  var enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
+  var input = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc(claims);
+  return input + '.' + Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(input, sa.private_key)).replace(/=+$/, '');
+}
+/* ===================== BroDrive Control sync (Firestore) =====================
+ * Every website booking (self drive, outstation, local, bike, city) is copied to Firestore "bookings",
+ * so it shows in BroDrive Control. Changes made in this admin panel or by the driver link are copied too.
+ * Every booking made in the BroDrive app is emailed to the owner, and all except city rides are added
+ * to the Bookings sheet (so they show in this admin panel). syncControl() runs every 5 minutes for that.
+ * Uses the FIREBASE_SA script property (the same key Control sign-in uses). Without it nothing here runs. */
+var APP_SOURCE = 'BroDrive app';
+var CHD = [30.7333, 76.7794]; // Chandigarh, when a place can't be found on the map
+var CONTROL_STATUS = { New: 'scheduled', Confirmed: 'accepted', Ongoing: 'started', Completed: 'completed', Cancelled: 'cancelled' };
+var CONTROL_CAT = { hatch: 'mini', sedan: 'sedan', suv: 'xl', innova: 'xl', crysta: 'xl', tempo: 'xl' };
+var APP_STATUS = { scheduled: 'New', searching: 'New', negotiating: 'New', accepted: 'Confirmed', arrived: 'Confirmed', started: 'Ongoing',
+  completed: 'Completed', cancelled: 'Cancelled', expired: 'Cancelled' };
+var APP_CAT = { bike: 'Bike', auto: 'Auto', erick: 'E-rickshaw', mini: 'Cab Mini', sedan: 'Cab Sedan', xl: 'Cab XL' };
+
+/* Run once from the editor (setup runs it too): turns on the 5-minute app sync and copies past website bookings. */
+function connectControl_() {
+  if (!prop_('FIREBASE_SA')) return 'BroDrive Control sync is off: add the FIREBASE_SA script property, then run setup again.';
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'syncControl'; });
+  if (!has) ScriptApp.newTrigger('syncControl').timeBased().everyMinutes(5).create();
+  return ['BroDrive Control sync is on (app bookings checked every 5 minutes).', controlIndex_(), syncControl(), copyBookingsToControl()].join('\n');
+}
+
+/* Push one Sheet booking to Control. App bookings are never pushed back (the app owns them). */
+function toControl_(rec) {
+  if (!rec || !rec.id || rec.source === APP_SOURCE || !prop_('FIREBASE_SA')) return false;
+  fsFetch_(fsBase_() + '/bookings/' + encodeURIComponent(rec.id), 'patch', { fields: fsFields_(controlDoc_(rec)) });
+  return true;
+}
+
+/* Copy the latest 300 website bookings to Control in one batch. Safe to run again. */
+function copyBookingsToControl() {
+  if (!prop_('FIREBASE_SA')) return 'FIREBASE_SA not set';
+  var list = rows_(sheet_('Bookings', B_COLS)).filter(function (r) { return r.source !== APP_SOURCE; }).slice(-300);
+  var root = 'projects/' + firebaseSa_().project_id + '/databases/(default)/documents/bookings/';
+  for (var i = 0; i < list.length; i += 100) {
+    fsFetch_(fsBase_() + ':commit', 'post', { writes: list.slice(i, i + 100).map(function (r) {
+      return { update: { name: root + encodeURIComponent(r.id), fields: fsFields_(controlDoc_(r)) } };
+    }) });
+  }
+  return 'Copied ' + list.length + ' website booking' + (list.length === 1 ? '' : 's') + ' to BroDrive Control.';
+}
+
+/* Every 5 minutes: app bookings changed since the last run → email new ones, keep non-city ones in the Sheet. */
+function syncControl() {
+  if (!prop_('FIREBASE_SA')) return 'FIREBASE_SA not set';
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return 'App sync skipped (busy).';
+  try {
+    var props = PropertiesService.getScriptProperties(), since = Number(props.getProperty('APP_SYNC_AT') || 0);
+    if (!since) { props.setProperty('APP_SYNC_AT', String(Date.now())); return 'App sync started: app bookings from now on are emailed.'; }
+    var docs = fsQuery_('bookings', 'updatedAt', since, 100), next = since, sh = null, byId = null, mailed = 0;
+    docs.forEach(function (d) {
+      next = Math.max(next, Number(d.updatedAt) || 0);
+      if (d.source === 'website') return;
+      var rec = appRec_(d);
+      if (d.service !== 'city') {
+        if (!sh) { sh = sheet_('Bookings', B_COLS); byId = {}; rows_(sh).forEach(function (r) { byId[String(r.id)] = r; }); }
+        var old = byId[rec.id];
+        if (old) {
+          ['status', 'driverName', 'driverPhone', 'vehicleNo', 'estimate'].forEach(function (k) { if (rec[k] !== '' && String(old[k]) !== String(rec[k])) old[k] = rec[k]; });
+          old.updated = rec.updated; write_(sh, old, B_COLS);
+        } else { write_(sh, rec, B_COLS); byId[rec.id] = rec; }
+      }
+      if (Number(d.createdAt) > since) { try { mailOwnerNew_(rec); mailed++; } catch (e) { console.error('app booking mail failed', e); } }
+    });
+    props.setProperty('APP_SYNC_AT', String(next));
+    return 'App sync: ' + docs.length + ' changed, ' + mailed + ' emailed.';
+  } catch (e) {
+    console.error('syncControl', e);
+    return 'App sync failed: ' + msg_(e);
+  } finally { lock.releaseLock(); }
+}
+
+function ms_(s) {
+  var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m ? new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+05:30').getTime() : null;
+}
+
+function controlDoc_(r) {
+  var rent = r.service === 'Self drive' || r.service === 'Bike rental', city = r.service === 'City ride';
+  var pg = geo_(r.pickupGeo) || (r.pickup && r.pickup !== 'Pinned on map' ? placeGeo_(r.pickup) : null) || CHD;
+  var dg = geo_(r.dropGeo) || (r.destination && r.destination !== 'Pinned on map' ? placeGeo_(r.destination) : null) || pg;
+  var km = Number(r.km) || 0, fare = Number(r.finalFare) || 0;
+  var lines = String(r.fareDetail || '').split('\n').map(function (l) {
+    var i = l.lastIndexOf(': ');
+    return i > 0 && /₹/.test(l.slice(i)) ? { label: l.slice(0, i), amount: Number(l.slice(i).replace(/[^\d-]/g, '')) || 0 } : null;
+  }).filter(Boolean);
+  var phone = function (x) { x = String(x || '').replace(/\D/g, '').slice(-10); return x ? '+91' + x : ''; };
+  var d = {
+    id: String(r.id), source: 'website', categoryId: rent ? '' : CONTROL_CAT[r.carId] || '',
+    service: city ? 'city' : rent ? r.trip + ' · ' + r.carName : /^Local/.test(r.trip) ? r.trip : 'Outstation · ' + r.trip,
+    status: CONTROL_STATUS[r.status] || 'scheduled',
+    riderName: String(r.name || ''), riderPhone: phone(r.mobile), riderEmail: String(r.email || ''),
+    pickup: { name: String(r.pickup || ''), address: String(r.pickup || '') + (r.address ? ' – ' + r.address : ''), lat: pg[0], lng: pg[1] },
+    drop: rent ? { name: 'Return by ' + r.end, address: 'Return in ' + r.pickup + ' by ' + r.end, lat: pg[0], lng: pg[1] }
+      : r.destination ? { name: String(r.destination), address: String(r.destination), lat: dg[0], lng: dg[1] } : null,
+    route: { km: km, minutes: km ? Math.round(km * 1.5) : 0 },
+    quote: { total: Number(r.estimate) || 0, lines: lines },
+    payment: { method: 'cash', status: 'pending' },
+    safeHer: r.safeHer === 'Yes', sosOpen: false,
+    scheduledAt: ms_(r.when), createdAt: ms_(r.created) || Date.now(), updatedAt: Date.now(),
+    startedAt: ms_(r.startedAt), completedAt: ms_(r.endedAt),
+    website: { trip: String(r.trip || ''), start: String(r.start || ''), end: String(r.end || ''), days: String(r.days || ''), car: String(r.carName || ''),
+      freeKm: rent ? String(r.km || '') : '', notes: String(r.notes || ''), adminNotes: String(r.adminNotes || ''), came: String(r.source || ''),
+      trackUrl: r.trackToken ? trackUrl_(r) : '' }
+  };
+  if (fare) d.agreedFare = fare;
+  if (r.driverName || r.vehicleNo) d.captain = { name: String(r.driverName || 'Driver'), phone: phone(r.driverPhone), vehicle: { regNo: String(r.vehicleNo || ''), model: String(r.carName || '') } };
+  if (r.status === 'Cancelled') d.cancel = { by: 'BroDrive', reason: 'Cancelled in the website admin' };
+  return d;
+}
+
+function appRec_(d) {
+  var now = new Date(), p = d.pickup || {}, dr = d.drop || {}, o = d.outstation || {}, c = d.captain || {}, v = c.vehicle || {}, q = d.quote || {}, f = d.final || {};
+  var t = new Date(Number(d.scheduledAt) || Number(o.startAt) || Number(d.createdAt) || now.getTime());
+  var trip = d.service === 'outstation' ? 'Outstation' + (o.trip ? ' ' + o.trip : '') + (o.days ? ', ' + o.days + ' day' + (o.days > 1 ? 's' : '') : '')
+    : d.service === 'rental' ? 'Rental' + (d.rentalPackage ? ' ' + d.rentalPackage : '') : 'City ride';
+  var ll = function (x) { return isFinite(Number(x.lat)) && isFinite(Number(x.lng)) && x.lat !== undefined ? x.lat + ',' + x.lng : ''; };
+  return {
+    id: String(d.id), created: stamp_(new Date(Number(d.createdAt) || now.getTime())), status: APP_STATUS[d.status] || 'New',
+    service: d.service === 'city' ? 'City ride' : 'Cab with driver', trip: trip + ' (app)',
+    pickup: str_(p.address || p.name, 150), destination: str_(dr.address || dr.name, 150), pickupGeo: ll(p), dropGeo: ll(dr),
+    km: d.route && d.route.km ? d.route.km : '', start: fmt_(t), when: stamp_(t), days: o.days || 1,
+    carId: String(d.categoryId || ''), carName: APP_CAT[d.categoryId] || String(d.categoryId || ''),
+    estimate: Number(f.fare || d.agreedFare || d.offeredFare || q.total) || 0,
+    fareDetail: (q.lines || []).map(function (l) { return l.label + ': ' + BroFare.inr(Number(l.amount) || 0); }).join('\n'),
+    name: str_(d.riderName, 80), mobile: String(d.riderPhone || '').replace(/\D/g, '').slice(-10),
+    driverName: str_(c.name, 80), driverPhone: String(c.phone || '').replace(/\D/g, '').slice(-10), vehicleNo: str_(v.regNo, 20),
+    safeHer: d.safeHer ? 'Yes' : '', source: APP_SOURCE, updated: stamp_(now), history: stamp_(now) + ' – Booked in the BroDrive app'
+  };
+}
+
+/* Place name → [lat, lng] with Google's geocoder (built into Apps Script), cached for 6 hours. */
+function placeGeo_(name) {
+  var q = String(name || '').trim();
+  if (!q) return null;
+  var cache = CacheService.getScriptCache(), k = 'geo:' + Utilities.base64EncodeWebSafe(q.toLowerCase()).slice(0, 200), hit = cache.get(k);
+  if (hit) return hit === '-' ? null : JSON.parse(hit);
+  var g = null;
+  try {
+    var r = Maps.newGeocoder().setRegion('in').geocode(/india/i.test(q) ? q : q + ', India');
+    if (r && r.status === 'OK' && r.results.length) { var l = r.results[0].geometry.location; g = [Math.round(l.lat * 1e5) / 1e5, Math.round(l.lng * 1e5) / 1e5]; }
+  } catch (e) { console.error('geocode', e); }
+  cache.put(k, g ? JSON.stringify(g) : '-', 21600);
+  return g;
+}
+
+/* Firestore composite index the Control "In progress" tab needs (status + newest first). */
+function controlIndex_() {
+  try {
+    fsFetch_('https://firestore.googleapis.com/v1/projects/' + firebaseSa_().project_id + '/databases/(default)/collectionGroups/bookings/indexes', 'post',
+      { queryScope: 'COLLECTION', fields: [{ fieldPath: 'status', order: 'ASCENDING' }, { fieldPath: 'createdAt', order: 'DESCENDING' }] });
+    return 'Control index requested (ready in a few minutes).';
+  } catch (e) {
+    return /409|ALREADY_EXISTS/.test(msg_(e)) ? 'Control index already exists.' : 'Could not create the Control index: ' + msg_(e);
+  }
+}
+
+/* ---------- Firestore REST with the service account ---------- */
+function fsBase_() { return 'https://firestore.googleapis.com/v1/projects/' + firebaseSa_().project_id + '/databases/(default)/documents'; }
+function fsToken_() {
+  var cache = CacheService.getScriptCache(), t = cache.get('fs:token');
+  if (t) return t;
+  var sa = firebaseSa_(), now = Math.floor(Date.now() / 1000);
+  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
+    grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+    assertion: jwt_(sa, { iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })
+  } });
+  var j = JSON.parse(r.getContentText() || '{}');
+  if (!j.access_token) throw new Error('Firebase sign-in failed: ' + (j.error_description || j.error || r.getResponseCode()));
+  cache.put('fs:token', j.access_token, 3000);
+  return j.access_token;
+}
+function fsFetch_(url, method, body) {
+  var r = UrlFetchApp.fetch(url, { method: method, contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + fsToken_() }, payload: body ? JSON.stringify(body) : undefined });
+  var code = r.getResponseCode(), text = r.getContentText();
+  if (code >= 300) throw new Error('Firestore ' + code + ': ' + String(text).slice(0, 300));
+  return text ? JSON.parse(text) : {};
+}
+function fsQuery_(coll, field, after, limit) {
+  var res = fsFetch_(fsBase_() + ':runQuery', 'post', { structuredQuery: {
+    from: [{ collectionId: coll }],
+    where: { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN', value: { integerValue: String(Math.floor(after)) } } },
+    orderBy: [{ field: { fieldPath: field }, direction: 'ASCENDING' }], limit: limit
+  } });
+  return (res || []).filter(function (x) { return x.document; }).map(function (x) {
+    var o = fsGet_({ mapValue: { fields: x.document.fields || {} } });
+    o.id = o.id || x.document.name.split('/').pop();
+    return o;
+  });
+}
+function fsVal_(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return isFinite(v) && Math.floor(v) === v ? { integerValue: String(v) } : { doubleValue: isFinite(v) ? v : 0 };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(fsVal_) } };
+  if (typeof v === 'object') return { mapValue: { fields: fsFields_(v) } };
+  return { stringValue: String(v) };
+}
+function fsFields_(o) { var f = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined) f[k] = fsVal_(o[k]); }); return f; }
+function fsGet_(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('timestampValue' in v) return Date.parse(v.timestampValue);
+  if ('mapValue' in v) { var o = {}, f = v.mapValue.fields || {}; Object.keys(f).forEach(function (k) { o[k] = fsGet_(f[k]); }); return o; }
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsGet_);
+  return null;
+}
+
 function sha256_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s + '|' + ScriptApp.getScriptId())
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');

@@ -4,7 +4,7 @@
    Generated settings are injected by tools/ride_lock.mjs. */
 (function () {
   'use strict';
-  var CFG = {"salt":"VKiHxdeZ3S9rXsdqFJkXdA==","iter":310000,"check":"tRPWBXg+Hvpp6MqJWhVEd2oiYszinQBuZyHEXj/iRwi7tmyw"};
+  var CFG = {"salt":"VKiHxdeZ3S9rXsdqFJkXdA==","iter":310000,"check":"f1y5HdCtMHnJFJSWbJ3FLHgQ/hfFFPXcVd4WAT5Fx+DiVFU6"};
   var STORE = 'broRideKey:' + CFG.salt.slice(0, 8);
   var b64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   var tob64 = function (u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };

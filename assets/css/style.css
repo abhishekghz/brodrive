@@ -592,3 +592,17 @@ a.tile:hover .t-art{transform:translateX(-10px)}
 @media(min-width:761px){.wa-float{display:inline-flex}}
 
 @media(prefers-reduced-motion:reduce){.fl,.air-line .plane,.cta::after{animation:none}.air-line .plane{left:45%}.fleet .car.is-in{animation:none}}
+
+/* December notice popup */
+.notice-pop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(6,42,40,.55);opacity:0;transition:opacity .2s}
+.notice-pop.show{opacity:1}
+.np-card{position:relative;max-width:400px;width:100%;background:var(--card);color:var(--text);border-radius:var(--radius);padding:28px 24px 22px;text-align:center;box-shadow:var(--shadow);transform:translateY(12px);transition:transform .2s}
+.notice-pop.show .np-card{transform:none}
+.np-ic{font-size:40px;line-height:1;margin-bottom:10px}
+.np-card h2{font-family:var(--display);font-size:22px;margin:0 0 10px;color:var(--ink)}
+.np-card p{margin:0 0 10px;font-size:16px;line-height:1.5}
+.np-card .np-sub{font-size:14px;color:var(--muted);margin-bottom:18px}
+.np-ok{width:100%;justify-content:center}
+.np-x{position:absolute;top:8px;right:10px;width:36px;height:36px;border:0;background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;border-radius:50%}
+.np-x:hover{background:var(--paper)}
+@media (prefers-reduced-motion:reduce){.notice-pop,.np-card{transition:none}}

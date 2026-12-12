@@ -760,4 +760,33 @@
       });
     });
   });
+  /* December notice: fleet fully booked. Shown once per visit, only until 31 Dec 2026 (IST). */
+  (function () {
+    var until = Date.parse('2027-01-01T00:00:00+05:30');
+    if (!(Date.now() < until)) return;
+    try { if (sessionStorage.getItem('bd_dec_notice')) return; } catch (e) { }
+    var box = document.createElement('div');
+    box.className = 'notice-pop';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'np-title');
+    box.innerHTML = '<div class="np-card"><button type="button" class="np-x" aria-label="Close">×</button>' +
+      '<div class="np-ic" aria-hidden="true">📅</div>' +
+      '<h2 id="np-title">December is fully booked</h2>' +
+      '<p>All our vehicles are booked for December. New bookings will be confirmed only as per availability.</p>' +
+      '<p class="np-sub">You can still send a booking request. We’ll call you if a vehicle is free.</p>' +
+      '<button type="button" class="btn btn-primary np-ok">OK, got it</button></div>';
+    var last = document.activeElement;
+    var close = function () {
+      try { sessionStorage.setItem('bd_dec_notice', '1'); } catch (e) { }
+      box.classList.remove('show'); document.removeEventListener('keydown', onKey);
+      setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 200);
+      if (last && last.focus) last.focus();
+    };
+    var onKey = function (ev) { if (ev.key === 'Escape') close(); };
+    box.addEventListener('click', function (ev) { if (ev.target === box || ev.target.closest('.np-x, .np-ok')) close(); });
+    document.addEventListener('keydown', onKey);
+    setTimeout(function () {
+      document.body.appendChild(box);
+      requestAnimationFrame(function () { box.classList.add('show'); var ok = box.querySelector('.np-ok'); if (ok) ok.focus(); });
+    }, 600);
+  })();
 })();

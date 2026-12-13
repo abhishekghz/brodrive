@@ -292,6 +292,10 @@ function catalog_() {
 }
 
 /* ---------- Public: create booking ---------- */
+function notice_(start, now) { // online bookings need a day's notice (30 min grace); sooner ones go through WhatsApp
+  var h = Number(DEFAULTS.leadHours) || 24;
+  if (start < new Date(now.getTime() + h * 36e5 - 18e5)) throw new Error('Online booking needs at least ' + h + ' hours\u2019 notice. For a sooner pickup, please book on WhatsApp.');
+}
 function book_(b) {
   if (b.website) return { ok: true, id: 'BD-OK' }; // honeypot: silently ignore bots
   var name = str_(b.name, 80);
@@ -344,6 +348,7 @@ function book_(b) {
     var s = parse_(b.start), en = parse_(b.end);
     if (!s || !en) throw new Error('Please choose pickup and return date & time.');
     if (s < new Date(now.getTime() - 2 * 36e5)) throw new Error('Pickup time is in the past.');
+    notice_(s, now);
     res = BroFare.self(car, s, en, { delivery: !!b.delivery, unlimited: !!b.unlimited }, R);
     if (res.error) throw new Error(res.error);
     var two = car.icon === 'bike' || car.icon === 'scooter';
@@ -360,6 +365,7 @@ function book_(b) {
     var d1 = parse_(b.date + 'T' + (b.time || '09:00'));
     if (!d1) throw new Error('Please choose a pickup date.');
     if (d1 < new Date(now.getTime() - 2 * 36e5)) throw new Error('Pickup time is in the past.');
+    notice_(d1, now);
     var days = 1;
     if (trip === 'round') {
       var d2 = parse_((b.rdate || b.date) + 'T00:00'), d0 = parse_(b.date + 'T00:00');
@@ -374,8 +380,11 @@ function book_(b) {
     res = BroFare.cab(car, trip, km, days, b.pkg === '4h' ? '4h' : '8h', R);
     rec.service = 'Cab with driver';
     rec.trip = trip === 'oneway' ? 'One way' : trip === 'round' ? 'Round trip (' + days + ' day' + (days > 1 ? 's' : '') + ')' : 'Local ' + (b.pkg === '4h' ? '4 hrs / 40 km' : '8 hrs / 80 km');
-    rec.pickup = str_(b.pickup, 80) || 'Chandigarh';
-    rec.destination = trip === 'local' ? '' : str_(b.destination, 80);
+    rec.pickup = str_(b.pickup, 150) || 'Chandigarh';
+    rec.destination = trip === 'local' ? '' : str_(b.destination, 150);
+    var cpg = geo_(b.pickupGeo), cdg = trip === 'local' ? null : geo_(b.dropGeo);
+    if (cpg) rec.pickupGeo = cpg.join(',');
+    if (cdg) rec.dropGeo = cdg.join(',');
     rec.km = trip === 'local' ? '' : km;
     rec.start = fmt_(d1); rec.when = stamp_(d1); rec.days = days;
   }

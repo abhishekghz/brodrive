@@ -130,7 +130,7 @@
     if (c.checked && box) { var f1 = box.querySelector('input[name=fam1]'); if (f1) setTimeout(function () { f1.focus(); }, 50); }
   });
   function mob10(v) { v = String(v || '').replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, ''); return /^[6-9]\d{9}$/.test(v) ? v : ''; }
-  function submitBooking(form, payload, waMsg, summary) {
+  function submitBooking(form, payload, waMsg, summary, viaWa) {
     var btn = $('button[type=submit]', form), err = $('.book-error', form);
     err.textContent = '';
     var sh = form.elements.safeher;
@@ -142,7 +142,7 @@
       waMsg += '\nSafeHer ride: Yes (family: ' + payload.family.replace(',', ', ') + ')';
       summary = summary.concat([['SafeHer', 'On \u2013 ' + payload.family.split(',').length + ' family contact' + (f2 ? 's' : '')]]);
     }
-    if (!API) { openWhatsApp(waMsg); return; }
+    if (!API || viaWa) { openWhatsApp(waMsg); return; }
     btn.disabled = true; var label = btn.innerHTML; btn.textContent = 'Booking…';
     payload.action = 'book';
     if (SOURCE) payload.source = SOURCE;
@@ -285,6 +285,128 @@
           return { km: r0.distance / 1000, sec: r0.duration, coords: r0.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }) };
         });
     }).catch(function () { return null; });
+  }
+
+  /* ---------- Any place in India (outstation pickup & drop) ---------- */
+  var TRICITY = { chandigarh: [30.7333, 76.7794], mohali: [30.7046, 76.7179], panchkula: [30.6942, 76.8606], zirakpur: [30.6425, 76.8173], kharar: [30.7460, 76.6450] };
+  function photonAnywhere(text) {
+    return fetchT('https://photon.komoot.io/api/?q=' + encodeURIComponent(text) + '&limit=10&lang=en&lat=' + CITY.lat + '&lon=' + CITY.lng + '&zoom=7&bbox=68,6.5,97.5,35.7', {}, 6000)
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var seen = {};
+        return (j.features || []).filter(function (ft) { return !ft.properties.countrycode || ft.properties.countrycode === 'IN'; }).map(function (ft) {
+          var c = ft.geometry.coordinates, pr = ft.properties, n = placeName(ft).split(', '), main = n.shift();
+          if (pr.state && pr.state !== main && n.indexOf(pr.state) < 0) n.push(pr.state);
+          return { main: main, sub: n.join(', '), lat: c[1], lng: c[0], label: [main].concat(n).join(', ') };
+        }).filter(function (x) { var dup = seen[x.label]; seen[x.label] = 1; return !dup; });
+      });
+  }
+  function olaAnywhere(text) {
+    if (!OLA) return Promise.reject(new Error('no key'));
+    return fetchT('https://api.olamaps.io/places/v1/autocomplete?input=' + encodeURIComponent(text) + '&location=' + CITY.lat + ',' + CITY.lng + '&api_key=' + OLA, {}, 6000)
+      .then(function (r) { if (!r.ok) throw new Error('ola ' + r.status); return r.json(); })
+      .then(function (j) {
+        return (j.predictions || []).filter(function (p) { return p.geometry && p.geometry.location; }).map(function (p) {
+          var g = p.geometry.location, st = p.structured_formatting || {};
+          return { main: st.main_text || p.description, sub: shortAddr(st.secondary_text || ''), lat: g.lat, lng: g.lng, label: shortAddr(p.description) };
+        });
+      });
+  }
+  var ANY = {};
+  function searchAnywhere(text) {
+    var key = text.toLowerCase();
+    if (ANY[key]) return Promise.resolve(ANY[key]);
+    return olaAnywhere(text).then(function (r) { return r.length ? r : photonAnywhere(text); }, function () { return photonAnywhere(text); })
+      .then(function (r) { if (r.length) ANY[key] = r; return r; });
+  }
+  /* Type-to-search list under a text box. o: { search, quick(text), pick(item), typed(), none() } */
+  function suggest(input, list, o) {
+    var t, q = 0, items = [], at = -1;
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
+    function hide() { q++; clearTimeout(t); items = []; at = -1; list.innerHTML = ''; input.setAttribute('aria-expanded', 'false'); }
+    function show(arr, tail) {
+      items = arr; at = -1;
+      list.innerHTML = arr.map(function (it, i) { return '<li role="option" data-i="' + i + '">' + esc(it.main) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</li>'; }).join('') +
+        (tail ? '<li class="sugg-msg" aria-disabled="true"><small>' + esc(tail) + '</small></li>' : '');
+      input.setAttribute('aria-expanded', list.innerHTML ? 'true' : 'false');
+    }
+    function take(i) { var it = items[i]; if (!it) return; hide(); input.value = it.label; o.pick(it); }
+    function look(all) {
+      var text = all ? '' : input.value.trim(), quick = o.quick ? o.quick(text) : [], id = ++q;
+      clearTimeout(t);
+      if (text.length < 3) { show(quick); return; }
+      show(quick, 'Searching…');
+      t = setTimeout(function () {
+        o.search(text).then(function (r) {
+          if (id !== q) return;
+          var arr = quick.concat(r.filter(function (x) { return !quick.some(function (k) { return k.label === x.label; }); })).slice(0, 8);
+          show(arr, arr.length ? '' : 'No match found. Try a nearby town or landmark.');
+          if (!arr.length && o.none) o.none();
+        }, function () { if (id === q) { show(quick, quick.length ? '' : 'Search isn’t working right now.'); if (o.none) o.none(); } });
+      }, OLA ? 250 : 350);
+    }
+    input.addEventListener('input', function () { if (o.typed) o.typed(); look(); });
+    input.addEventListener('focus', function () { if (input.readOnly) return; input.select(); if (o.quick) look(true); });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') return hide();
+      if (!items.length) return;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault(); at = (at + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        $$('li[data-i]', list).forEach(function (li, i) { li.setAttribute('aria-selected', i === at ? 'true' : 'false'); if (i === at) li.scrollIntoView({ block: 'nearest' }); });
+      } else if (ev.key === 'Enter') { ev.preventDefault(); take(at < 0 ? 0 : at); }
+    });
+    list.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); // keep focus until the tap lands
+    list.addEventListener('click', function (ev) { var li = ev.target.closest('li[data-i]'); if (li) take(+li.getAttribute('data-i')); });
+    input.addEventListener('blur', function () { setTimeout(function () { hide(); if (o.left) o.left(); }, 200); });
+  }
+
+  /* ---------- Notice rule: online booking 24+ hrs ahead; sooner than that on WhatsApp, 4+ hrs ahead ---------- */
+  var LEAD = (B.site && B.site.lead) || { online: 24, whatsapp: 4 }, HR = 36e5;
+  function slotAfter(hours) { var d = new Date(Date.now() + hours * HR), st = 30 * 6e4; return new Date(Math.ceil(d.getTime() / st) * st); }
+  function firstSlot(h) { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, 0, 0, 0); if (d - Date.now() < LEAD.online * HR) d.setDate(d.getDate() + 1); return d; }
+  /* Wires the "Book for later / Need it sooner" switch to the form's own date fields. io: { get() -> Date, set(Date) } */
+  function initLead(form, io) {
+    var note = $('[data-lead-note]', form), btn = $('button[type=submit]', form), err = $('.book-error', form);
+    function kind() {
+      var d = io.get(); if (!d || isNaN(d)) return null;
+      var h = (d - Date.now()) / HR;
+      return h >= LEAD.online - 0.2 ? 'later' : h >= LEAD.whatsapp - 0.2 ? 'now' : 'short';
+    }
+    function tooSoon() { return 'We need at least ' + LEAD.whatsapp + ' hours to arrange a vehicle. The earliest pickup is ' + nice(slotAfter(LEAD.whatsapp)) + '.'; }
+    function paint() {
+      var k = kind(), wa = k === 'now' || k === 'short';
+      if (k) { var r = form.querySelector('input[name=lead][value="' + (wa ? 'now' : 'later') + '"]'); if (r) r.checked = true; }
+      form._lead = k;
+      note.classList.toggle('bad', k === 'short');
+      note.textContent = k === 'short' ? tooSoon() : wa ? 'Pickup is within ' + LEAD.online + ' hours, so this goes straight to our WhatsApp. We’ll reply to confirm.' : 'Pickup is ' + LEAD.online + '+ hours away. Book online and we’ll call to confirm.';
+      $$('[data-online-only]', form).forEach(function (el) { el.classList.toggle('is-hidden', wa); });
+      var alt = $('[data-wa-alt]', form); if (alt) alt.classList.toggle('is-hidden', wa || !API);
+      var lab = $('[data-submit-label]', btn); // looked up each time: the button is redrawn after a booking
+      if (lab) lab.textContent = wa || !API ? 'Book on WhatsApp' : 'Confirm booking';
+      btn.classList.toggle('btn-wa', wa); btn.classList.toggle('btn-primary', !wa);
+      if (k !== 'short' && err.getAttribute('data-lead')) { err.textContent = ''; err.removeAttribute('data-lead'); }
+    }
+    $$('input[name=lead]', form).forEach(function (r) {
+      r.addEventListener('change', function () {
+        var k = kind();
+        if (r.value === 'now' && k !== 'now') io.set(slotAfter(LEAD.whatsapp));
+        if (r.value === 'later' && k !== 'later') io.set(firstSlot(10));
+        paint();
+      });
+    });
+    form.addEventListener('change', paint);
+    form.addEventListener('input', paint);
+    paint();
+    return {
+      paint: paint,
+      /* 'later' | 'now' when it can go ahead, '' (with a message) when it can't */
+      check: function () {
+        paint();
+        if (form._lead === 'later' || form._lead === 'now') return form._lead;
+        err.setAttribute('data-lead', '1'); err.textContent = form._lead === 'short' ? tooSoon() : 'Please choose the pickup date and time.';
+        return '';
+      }
+    };
   }
 
   function initCity(root, f) {
@@ -481,11 +603,7 @@
       if (pane === 'cab') {
         var cfm = $('[data-pane="cab"]', root), r = cfm && cfm.querySelector('input[name=trip][value="' + o[2] + '"]');
         if (r) r.checked = true;
-        if (cfm) {
-          var fr = cfm.elements.from;
-          if (opt === 'hourly') { if (!fr.readOnly) fr._was = fr.value; fr.value = 'Chandigarh'; fr.readOnly = true; }
-          else if (fr.readOnly) { fr.readOnly = false; fr.value = fr._was || fr.value; }
-        }
+        if (opt === 'hourly' && root._hourlyPickup) root._hourlyPickup();
         if (root._calcCab) root._calcCab();
       }
       if (pane === 'self' && root._setKind) root._setKind(o[2]);
@@ -501,8 +619,8 @@
       choose('city');
     };
 
-    var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(10, 0, 0, 0);
-    var today = dateStr(new Date());
+    var tomorrow = firstSlot(10); // first 10 AM that is 24+ hours away
+    var soonest = slotAfter(LEAD.whatsapp), today = dateStr(soonest);
     var submitLabel = API ? 'Confirm booking' : 'Book on WhatsApp';
     $$('[data-submit-label]', root).forEach(function (s) { s.textContent = submitLabel; });
     $$('[data-wa-alt]', root).forEach(function (el) { el.classList.toggle('is-hidden', !API); });
@@ -516,19 +634,47 @@
       var e = cf.elements;
       e.date.value = dateStr(tomorrow); e.date.min = today;
       e.rdate.value = dateStr(tomorrow); e.rdate.min = today;
-      var box = $('.estimate', cf), other = $('[data-other]', cf);
+e.time.value = '10:00';
+      var box = $('.estimate', cf), other = $('[data-other]', cf), pts = { from: null, dest: null }, road = { key: '', km: 0 }, askKm = false, locErr = $('.book-error', cf);
       var trip = function () { return (cf.querySelector('input[name=trip]:checked') || {}).value || 'oneway'; };
+      var popular = function (name) { name = String(name || '').trim().toLowerCase(); return (B.places || []).filter(function (x) { return x[0].toLowerCase() === name; })[0]; };
+      /* A chosen place counts only while its text is still in the box */
+      var place = function (k) {
+        var v = e[k].value.trim(), word = /\b(chandigarh|mohali|panchkula|zirakpur|kharar)\b/i.exec(v);
+        var c = TRICITY[v.toLowerCase()] || (k === 'from' && word && TRICITY[word[1].toLowerCase()]); // "Sector 22 Chandigarh" typed by hand
+        if (pts[k] && pts[k].label === v) return pts[k];
+        return c ? { label: v, lat: c[0], lng: c[1] } : null;
+      };
+      var findRoad = function (a, b) {
+        var key = [a.lat, a.lng, b.lat, b.lng].join(',');
+        if (road.key === key) return road.km;
+        road = { key: key, km: Math.max(1, Math.round(hav([a.lat, a.lng], [b.lat, b.lng]) * 1.35)) }; // until the road distance arrives
+        roadRoute(a, b).then(function (rt) { if (rt && road.key === key) { road.km = Math.max(1, Math.round(rt.km)); calcCab(); } });
+        return road.km;
+      };
+      /* One-way km: our own table from the tricity to a listed town, else the real road distance, else what the customer types */
+      var tripKm = function () {
+        var pop = popular(e.dest.value), a = place('from'), b = place('dest');
+        if (pop && a && inBox(a.lat, a.lng)) return pop[1];
+        if (a && b) return findRoad(a, b);
+        return askKm ? parseFloat(e.km.value) || 0 : 0;
+      };
+      /* A listed town has no map point of its own: look it up once so any pickup works */
+      var locate = function (k) {
+        var v = e[k].value.trim(); if (!v || place(k)) return;
+        searchAnywhere(v).then(function (r) { if (r[0] && e[k].value.trim() === v) { pts[k] = { label: v, lat: r[0].lat, lng: r[0].lng }; calcCab(); } }, function () { });
+      };
       var calcCab = function () {
-        var t = trip();
+        var t = trip(), dest = e.dest.value.trim();
         $$('[data-show]', cf).forEach(function (el) { el.classList.toggle('is-hidden', el.getAttribute('data-show').split(' ').indexOf(t) < 0); });
-        var isOther = e.dest.value === 'other';
-        other.classList.toggle('is-hidden', !(isOther && t !== 'local'));
-        var car = find(B.cab, e.car.value);
+        var car = find(B.cab, e.car.value), a = place('from');
         cf._km = 0; cf._days = 1;
-        if (t === 'local') { cf._res = F.cab(car, t, 0, 1, e.pkg.value, B.rules); return renderEstimate(box, cf._res); }
-        var opt = e.dest.options[e.dest.selectedIndex];
-        var km = isOther ? parseFloat(e.km.value) : parseFloat(opt && opt.getAttribute('data-km'));
-        if (!(km > 0)) { cf._res = null; return renderEstimate(box, null, isOther ? 'Enter the approximate one-way distance to see your fare.' : 'Choose a destination to see your fare.'); }
+        if (t === 'local') { other.classList.add('is-hidden'); cf._res = F.cab(car, t, 0, 1, e.pkg.value, B.rules); return renderEstimate(box, cf._res); }
+        var pop = popular(dest), known = (pop && a && inBox(a.lat, a.lng)) || (a && place('dest'));
+        if (pop && a && !inBox(a.lat, a.lng)) locate('dest');
+        other.classList.toggle('is-hidden', !(askKm && dest && !known));
+        var km = tripKm();
+        if (!(km > 0)) { cf._res = null; return renderEstimate(box, null, !dest ? 'Choose a drop place to see your fare.' : askKm ? 'Enter the approximate one-way distance to see your fare.' : 'Pick your place from the list to see the fare.'); }
         var days = 1;
         if (t === 'round') {
           var d1 = new Date(e.date.value + 'T00:00'), d2 = new Date(e.rdate.value + 'T00:00');
@@ -537,8 +683,50 @@
         }
         cf._km = Math.round(km); cf._days = days;
         cf._res = F.cab(car, t, cf._km, days, e.pkg.value, B.rules);
+        if (cf._res && !cf._res.error && a && !inBox(a.lat, a.lng)) cf._res.note = (cf._res.note ? cf._res.note + ' ' : '') + 'Pickup is outside the tricity: the car travels from Chandigarh, so we’ll confirm the final fare with you.';
         renderEstimate(box, cf._res);
       };
+      var quickTowns = function (text) {
+        text = text.toLowerCase();
+        var hit = (B.places || []).filter(function (x) { return !text || x[0].toLowerCase().indexOf(text) >= 0; });
+        if (!text) hit = ['Shimla', 'Manali', 'Delhi', 'Delhi Airport (IGI)', 'Amritsar', 'Dharamshala', 'Chandigarh Airport (IXC)'].map(popular).filter(Boolean);
+        return hit.slice(0, 7).map(function (x) { return { main: x[0], sub: 'About ' + x[1] + ' km from Chandigarh', label: x[0], town: true }; });
+      };
+      var picked = function (k) {
+        return function (it) {
+          pts[k] = it.town ? null : { label: e[k].value.trim(), lat: it.lat, lng: it.lng };
+          if (!it.town) pts[k].label = it.label;
+          e[k].closest('.fld').classList.remove('invalid'); locErr.textContent = '';
+          if (place('from') && (place('dest') || popular(e.dest.value))) askKm = false;
+          calcCab();
+        };
+      };
+      var left = function () { // typed but not chosen: offer the manual distance instead of a dead end
+        if (trip() !== 'local' && e.dest.value.trim() && !(place('from') && (place('dest') || popular(e.dest.value)))) { askKm = true; calcCab(); }
+      };
+      suggest(e.from, $('[data-sugg="from"]', cf), { typed: function () { pts.from = null; }, pick: picked('from'), left: left,
+        search: function (q) { return trip() === 'local' ? searchPlaces(q) : searchAnywhere(q); } });
+      suggest(e.dest, $('[data-sugg="dest"]', cf), { typed: function () { pts.dest = null; }, pick: picked('dest'), left: left, quick: quickTowns, search: searchAnywhere });
+      $('[data-locate]', cf).addEventListener('click', function () {
+        var btn = this;
+        if (!navigator.geolocation) { locErr.textContent = 'Location isn’t available on this device. Please search instead.'; return; }
+        btn.classList.add('busy');
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var la = Math.round(pos.coords.latitude * 1e5) / 1e5, ln = Math.round(pos.coords.longitude * 1e5) / 1e5;
+          reverseGeo(la, ln).then(function (n) {
+            btn.classList.remove('busy');
+            if (trip() === 'local' && !inBox(la, ln)) { locErr.textContent = 'Car + Driver starts inside the tricity. Please choose a pickup there.'; return; }
+            e.from.value = n; picked('from')({ label: e.from.value, lat: la, lng: ln });
+          });
+        }, function () {
+          btn.classList.remove('busy'); locErr.textContent = 'Couldn’t get your location. Please allow location access, or search instead.';
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+      });
+      root._hourlyPickup = function () { var a = place('from'); if (!a || !inBox(a.lat, a.lng)) { e.from.value = 'Chandigarh'; pts.from = null; } };
+      var cabLead = initLead(cf, {
+        get: function () { return new Date(e.date.value + 'T' + (e.time.value || '10:00')); },
+        set: function (d) { e.date.value = dateStr(d); e.time.value = pad(d.getHours()) + ':' + pad(d.getMinutes()); e.rdate.min = e.date.value; if (e.rdate.value < e.date.value) e.rdate.value = e.date.value; calcCab(); }
+      });
       cf.addEventListener('input', calcCab);
       cf.addEventListener('change', calcCab);
       e.date.addEventListener('change', function () { if (e.rdate.value < e.date.value) e.rdate.value = e.date.value; e.rdate.min = e.date.value; calcCab(); });
@@ -547,39 +735,46 @@
 
       var cabMessage = function () {
         var t = trip(), car = find(B.cab, e.car.value);
-        var when = new Date(e.date.value + 'T' + (e.time.value || '09:00'));
+        var when = new Date(e.date.value + 'T' + (e.time.value || '10:00'));
         var tripName = { oneway: 'One Way', round: 'Round Trip (' + cf._days + ' day' + (cf._days > 1 ? 's' : '') + ')', local: 'Local (' + (e.pkg.value === '4h' ? '4 hrs/40 km' : '8 hrs/80 km') + ')' }[t];
-        var dropName = e.dest.value === 'other' ? 'Other (~' + e.km.value + ' km)' : e.dest.value + ' (~' + cf._km + ' km)';
+        var dropName = e.dest.value.trim() + (cf._km ? ' (~' + cf._km + ' km)' : ''), a = pts.from && place('from'), b = pts.dest && place('dest');
         var summary = [['Trip', tripName], ['Pickup', e.from.value || 'Chandigarh']];
         if (t !== 'local') summary.push(['Drop', dropName]);
         summary.push(['Date & time', nice(when)]);
         if (t === 'round') summary.push(['Return', e.rdate.value]);
         summary.push(['Car', car.name]);
-        var m = ['Hi BroDrive! I want to book a cab.', ''].concat(summary.map(function (s) { return s[0] + ': ' + s[1]; }));
+        var m = [cf._lead === 'now' ? 'Hi BroDrive! I need a cab soon (within ' + LEAD.online + ' hours).' : 'Hi BroDrive! I want to book a cab.', ''].concat(summary.map(function (s) { return s[0] + ': ' + s[1]; }));
+        if (a && b && t !== 'local') m.push('Route: https://www.google.com/maps/dir/?api=1&origin=' + a.lat + ',' + a.lng + '&destination=' + b.lat + ',' + b.lng);
+        else if (a) m.push('Pickup pin: https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng);
         if (e.address.value) m.push('Pickup address: ' + e.address.value);
         if (cf._res && !cf._res.error) m.push('Website estimate: ' + inr(cf._res.total) + ' + toll/parking/GST');
         if (e.name.value) m.push('Name: ' + e.name.value);
         if (e.mobile.value) m.push('Mobile: ' + e.mobile.value);
         return { text: m.join('\n'), summary: summary };
       };
-      $$('[data-wa-alt]', cf).forEach(function (b) { b.addEventListener('click', function () { openWhatsApp(cabMessage().text); }); });
+      $$('[data-wa-alt]', cf).forEach(function (b) { b.addEventListener('click', function () { if (cabLead.check()) openWhatsApp(cabMessage().text); }); });
 
       cf.addEventListener('submit', function (ev) {
         ev.preventDefault();
-        var t = trip(), ok = true;
-        [['date', !e.date.value], ['km', t !== 'local' && e.dest.value === 'other' && !(parseFloat(e.km.value) > 0)], ['dest', t !== 'local' && !e.dest.value]].forEach(function (c) {
+        var t = trip(), ok = true, out = t !== 'local', go, pf = place('from');
+        if (out && e.dest.value.trim() && !(cf._km > 0)) { askKm = true; calcCab(); }
+        var noKm = out && !!e.dest.value.trim() && !(cf._km > 0);
+        [['date', !e.date.value], ['km', noKm], ['from', !e.from.value.trim()], ['dest', out && !e.dest.value.trim()]].forEach(function (c) {
           var f = e[c[0]].closest('.fld'); f.classList.toggle('invalid', c[1]); if (c[1]) ok = false;
         });
-        if (API && !checkContact(cf)) ok = false;
+        go = cabLead.check(); if (!go) return;
+        if (go === 'later' && API && !checkContact(cf)) ok = false;
         if (!ok) { var bad = $('.fld.invalid input, .fld.invalid select', cf); if (bad) bad.focus(); return; }
         if (cf._res && cf._res.error) return;
+        if (!out && pts.from && pf && !inBox(pf.lat, pf.lng)) { locErr.textContent = 'Car + Driver starts inside the tricity. Please choose a pickup there.'; return; }
         var msg = cabMessage();
         submitBooking(cf, {
           service: 'cab', trip: t, pickup: e.from.value, address: e.address.value,
-          destination: t === 'local' ? '' : (e.dest.value === 'other' ? 'Other' : e.dest.value), km: cf._km,
-          date: e.date.value, time: e.time.value || '09:00', rdate: e.rdate.value, pkg: e.pkg.value, carId: e.car.value,
+          destination: out ? e.dest.value.trim() : '', km: cf._km,
+          pickupGeo: pts.from && pf ? pf.lat + ',' + pf.lng : '', dropGeo: out && pts.dest && place('dest') ? pts.dest.lat + ',' + pts.dest.lng : '',
+          date: e.date.value, time: e.time.value || '10:00', rdate: e.rdate.value, pkg: e.pkg.value, carId: e.car.value,
           name: e.name.value, mobile: e.mobile.value, email: e.email.value, website: e.website.value
-        }, msg.text, msg.summary);
+        }, msg.text, msg.summary, go === 'now');
       });
     }
 
@@ -589,7 +784,7 @@
       var s = sf.elements;
       var ret = new Date(tomorrow); ret.setDate(ret.getDate() + 1);
       s.start.value = dtStr(tomorrow); s.end.value = dtStr(ret);
-      s.start.min = dtStr(new Date());
+      s.start.min = dtStr(soonest);
       var sbox = $('.estimate', sf);
       var calcSelf = function () {
         var car = find(B.self, s.car.value);
@@ -628,30 +823,36 @@
       };
       $$('input[name=dur]', sf).forEach(function (r) { r.addEventListener('change', applyDur); });
       s.end.addEventListener('change', syncDur);
+      var selfLead = initLead(sf, {
+        get: function () { return new Date(s.start.value); },
+        set: function (d) { s.start.value = dtStr(d); s.start.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+      suggest(s.address, $('[data-sugg="address"]', sf), { search: searchPlaces, pick: function () { } });
 
       var selfMessage = function () {
         var car = find(B.self, s.car.value);
         var summary = [['Car', car.name], ['Pickup', nice(new Date(s.start.value))], ['Return', nice(new Date(s.end.value))],
           ['Delivery', s.delivery.checked ? 'Doorstep' : 'Self pickup'], ['Unlimited km', s.unlimited.checked ? 'Yes' : 'No']];
-        var m = [sf.getAttribute('data-kind') === 'bike' ? 'Hi BroDrive! I want to rent a BIKE / SCOOTY (self drive) in Chandigarh.' : 'Hi BroDrive! I want to book a SELF-DRIVE car in Chandigarh.', ''].concat(summary.map(function (x) { return x[0] + ': ' + x[1]; }));
+        var m = [sf.getAttribute('data-kind') === 'bike' ? 'Hi BroDrive! I want to rent a BIKE / SCOOTY (self drive) in Chandigarh.' : 'Hi BroDrive! I want to book a SELF-DRIVE car in Chandigarh.', sf._lead === 'now' ? 'I need it soon (within ' + LEAD.online + ' hours).' : '', ''].concat(summary.map(function (x) { return x[0] + ': ' + x[1]; }));
         if (s.address.value) m.push('Address: ' + s.address.value);
         if (sf._res && !sf._res.error) m.push('Website estimate: ' + inr(sf._res.total) + ' + refundable deposit ' + inr(car.dep));
         if (s.name.value) m.push('Name: ' + s.name.value);
         if (s.mobile.value) m.push('Mobile: ' + s.mobile.value);
         return { text: m.join('\n'), summary: summary };
       };
-      $$('[data-wa-alt]', sf).forEach(function (b) { b.addEventListener('click', function () { openWhatsApp(selfMessage().text); }); });
+      $$('[data-wa-alt]', sf).forEach(function (b) { b.addEventListener('click', function () { if (selfLead.check()) openWhatsApp(selfMessage().text); }); });
 
       sf.addEventListener('submit', function (ev) {
         ev.preventDefault();
         if (!sf._res || sf._res.error) return;
-        if (API && !checkContact(sf)) { var bad = $('.fld.invalid input', sf); if (bad) bad.focus(); return; }
+        var go = selfLead.check(); if (!go) return;
+        if (go === 'later' && API && !checkContact(sf)) { var bad = $('.fld.invalid input', sf); if (bad) bad.focus(); return; }
         var msg = selfMessage();
         submitBooking(sf, {
           service: 'self', carId: s.car.value, start: s.start.value, end: s.end.value,
           delivery: s.delivery.checked, unlimited: s.unlimited.checked, address: s.address.value,
           name: s.name.value, mobile: s.mobile.value, email: s.email.value, website: s.website.value
-        }, msg.text, msg.summary);
+        }, msg.text, msg.summary, go === 'now');
       });
     }
 

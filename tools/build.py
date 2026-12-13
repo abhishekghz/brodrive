@@ -110,6 +110,9 @@ PLACES = [
 ]
 PLACES.sort(key=lambda p: p[1])
 
+# Hours of notice: online booking from LEAD['online'] hours ahead; sooner than that goes to WhatsApp, from LEAD['whatsapp'] hours ahead.
+LEAD = {"online": 24, "whatsapp": 4}
+
 # Snapshot of the defaults above (seeded into the booking API the first time it runs)
 import copy
 DEFAULTS = copy.deepcopy({"cab": CAB_CARS, "self": SELF_CARS + SELF_BIKES, "rules": RULES})
@@ -373,13 +376,9 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     if self_car not in [c["id"] for c in self_list]: self_car = self_list[0]["id"] if self_list else ""
     if opt == "hourly": trip = "local"
     elif opt in ("oneway", "round"): trip = opt
-    dest_opts = ['<option value="">Select destination</option>']
-    for name, km in PLACES:
-        sel = " selected" if name == dest else ""
-        dest_opts.append(f'<option value="{e(name)}" data-km="{km}"{sel}>{e(name)} · {km} km</option>')
-    dest_opts.append('<option value="other">Other – enter distance</option>')
     cab_opts = "".join(f'<option value="{c["id"]}"{" selected" if c["id"] == cab_car else ""}>{c["name"]} · {c["seats"]} seats · ₹{c["km"]}/km</option>' for c in CAB_CARS)
     self_opts = "".join(f'<option value="{c["id"]}"{" selected" if c["id"] == self_car else ""}>{c["name"]} ({c["models"]}) · {inr(c["day"])}/day</option>' for c in self_list)
+    lead = f'''<div class="fld full"><div class="seg seg2 lead-seg" role="radiogroup" aria-label="When do you need it?"><label><input type="radio" name="lead" value="later" checked><span>Book for later<small>{LEAD["online"]}+ hrs · online</small></span></label><label><input type="radio" name="lead" value="now"><span>Need it sooner<small>{LEAD["whatsapp"]}+ hrs · WhatsApp</small></span></label></div><p class="lead-note" data-lead-note aria-live="polite">Pickup is {LEAD["online"]}+ hours away. Book online and we’ll call to confirm.</p></div>'''
     pane = "city" if opt == "city" else "self" if opt in ("car", "bike") else "cab"
     def hid(x): return "" if x == pane else " hidden"
     def on(o): return "true" if o == opt else "false"
@@ -423,24 +422,25 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
       <label><input type="radio" name="trip" value="local"{chk("local")}><span>Local</span></label>
     </div>
     <div class="grid2">
-      <label class="fld"><span>Pickup city</span><input name="from" value="{e("Chandigarh" if opt == "hourly" else from_city)}" placeholder="Your city / area" autocomplete="address-level2"{" readonly" if opt == "hourly" else ""}></label>
-      <label class="fld" data-show="oneway round"><span>Drop / destination</span><select name="dest">{"".join(dest_opts)}</select></label>
+      <div class="fld full loc"><label for="cf-{uid}">Pickup place</label><div class="loc-row"><input id="cf-{uid}" name="from" value="{e("Chandigarh" if opt == "hourly" else from_city)}" placeholder="Search any area, city or landmark" autocomplete="off"><button type="button" class="loc-me" data-locate aria-label="Use my current location">{ICONS["pin"]}</button></div><ul class="sugg" data-sugg="from" role="listbox" aria-label="Pickup places"></ul></div>
+      <div class="fld full loc" data-show="oneway round"><label for="ct-{uid}">Drop place</label><input id="ct-{uid}" name="dest" value="{e(dest or "")}" placeholder="Search any city, hotel or landmark" autocomplete="off"><ul class="sugg" data-sugg="dest" role="listbox" aria-label="Drop places"></ul></div>
       <label class="fld" data-show="local"><span>Package</span><select name="pkg"><option value="8h">8 hrs / 80 km</option><option value="4h">4 hrs / 40 km</option></select></label>
-      <p class="fld full hourly-note" data-show="local">Car with driver for 4 or 8 hours in and around Chandigarh. Pickup from Chandigarh only.</p>
+      <p class="fld full hourly-note" data-show="local">Car with driver for 4 or 8 hours in and around Chandigarh. Pickup anywhere in Chandigarh, Mohali, Panchkula or Zirakpur.</p>
       <label class="fld full is-hidden" data-other><span>Approx. one-way distance (km)</span><input type="number" name="km" min="1" max="3000" inputmode="numeric" placeholder="e.g. 180"></label>
+      {lead}
       <label class="fld"><span>Pickup date</span><input type="date" name="date" required></label>
-      <label class="fld"><span>Pickup time</span><input type="time" name="time" value="09:00"></label>
+      <label class="fld"><span>Pickup time</span><input type="time" name="time" value="10:00"></label>
       <label class="fld full" data-show="round"><span>Return date</span><input type="date" name="rdate"></label>
       <label class="fld full"><span>Car type</span><select name="car">{cab_opts}</select></label>
       <label class="fld full"><span>Pickup address</span><input name="address" autocomplete="street-address" placeholder="House / sector / landmark"></label>
       <div class="fld full sh-box"><label class="sh-chk"><input type="checkbox" name="safeher"><span class="sh-ic">{SHIELD_ICON}</span><span><b>SafeHer ride</b><em>Free</em><small>Live trip shared with your family · SOS button · check-in call on night rides</small></span></label>
         <div class="grid2 sh-fam is-hidden" data-fam><label class="fld"><span>Family mobile 1 *</span><input type="tel" name="fam1" inputmode="tel" autocomplete="off" placeholder="10-digit mobile"></label><label class="fld"><span>Family mobile 2</span><input type="tel" name="fam2" inputmode="tel" autocomplete="off" placeholder="Optional"></label></div></div>
-      <label class="fld"><span>Your name *</span><input name="name" autocomplete="name" placeholder="Name" required></label>
-      <label class="fld"><span>Mobile *</span><input type="tel" name="mobile" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile" required></label>
-      <label class="fld full"><span>Email (for booking confirmation)</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label>
+      <label data-online-only class="fld"><span>Your name *</span><input name="name" autocomplete="name" placeholder="Name" required></label>
+      <label data-online-only class="fld"><span>Mobile *</span><input type="tel" name="mobile" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile" required></label>
+      <label data-online-only class="fld full"><span>Email (for booking confirmation)</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     </div>
-    <div class="estimate" aria-live="polite"><p class="est-empty">Choose a destination to see your fare.</p></div>
+    <div class="estimate" aria-live="polite"><p class="est-empty">Choose a drop place to see your fare.</p></div>
     <p class="book-error" role="alert"></p>
     <div class="book-actions"><button type="submit" class="btn btn-primary"><span data-submit-label>{"Confirm booking" if SITE["api_url"] else "Book on WhatsApp"}</span></button><a class="btn btn-ghost" href="{tel()}" aria-label="Call BroDrive">{ICONS["phone"]}Call</a></div>
     <button type="button" class="linkish wa-alt{"" if SITE["api_url"] else " is-hidden"}" data-wa-alt>{ICONS["wa"]}Prefer WhatsApp? Send these details on WhatsApp</button>
@@ -454,16 +454,17 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
     </div>
     <div class="grid2">
       <label class="fld full"><span data-kind-text="Choose car|Choose bike or scooty">{"Choose bike or scooty" if self_kind == "bike" else "Choose car"}</span><select name="car">{self_opts}</select></label>
+      {lead}
       <label class="fld"><span>Pickup date &amp; time</span><input type="datetime-local" name="start" required></label>
       <label class="fld"><span>Return date &amp; time</span><input type="datetime-local" name="end" required></label>
       <div class="fld full"><div class="checks">
         <label class="chk"><input type="checkbox" name="delivery"> Doorstep delivery in Chandigarh ({inr(RULES["deliveryFee"])}, free on {RULES["freeDeliveryDays"]}+ days)</label>
         <label class="chk"><input type="checkbox" name="unlimited"> Unlimited km (+{RULES["unlimitedPct"]}%)</label>
       </div></div>
-      <label class="fld full"><span>Delivery address (if doorstep delivery)</span><input name="address" autocomplete="street-address" placeholder="House / sector, Chandigarh"></label>
-      <label class="fld"><span>Your name *</span><input name="name" autocomplete="name" placeholder="Name" required></label>
-      <label class="fld"><span>Mobile *</span><input type="tel" name="mobile" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile" required></label>
-      <label class="fld full"><span>Email (for booking confirmation)</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label>
+      <div class="fld full loc"><label for="sa-{uid}">Delivery address (if doorstep delivery)</label><input id="sa-{uid}" name="address" autocomplete="off" placeholder="Search your sector, hotel or landmark"><ul class="sugg" data-sugg="address" role="listbox" aria-label="Delivery places"></ul></div>
+      <label data-online-only class="fld"><span>Your name *</span><input name="name" autocomplete="name" placeholder="Name" required></label>
+      <label data-online-only class="fld"><span>Mobile *</span><input type="tel" name="mobile" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile" required></label>
+      <label data-online-only class="fld full"><span>Email (for booking confirmation)</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     </div>
     <div class="estimate" aria-live="polite"><p class="est-empty">Pick your dates to see the fare.</p></div>
@@ -965,6 +966,7 @@ SERVICES = [
 
 HOME_FAQS = [
     ("How do I book a cab or self-drive car with BroDrive?", "Fill in the booking form above to see your fare, then tap <b>Book on WhatsApp</b> – your trip details are sent to us automatically. You can also call us 24×7. We confirm the car, driver details and final fare within minutes."),
+    ("How early should I book?", f"Book online at least {LEAD['online']} hours before pickup. Need it sooner? Choose <b>Need it sooner</b> in the booking form and your details open in WhatsApp. We need at least {LEAD['whatsapp']} hours to arrange a vehicle."),
     ("What is included in the cab fare?", f"The car, fuel and driver are included. Driver allowance ({inr(CAB['sedan']['da'])}/day for most cars) is shown separately in the estimate. Toll, parking, state entry tax and {RULES['gst']}% GST are extra at actuals."),
     ("What is the minimum km for one way and round trips?", f"One-way outstation trips are billed on a minimum of {RULES['oneWayMinKm']} km. Round trips are billed on a minimum of {RULES['roundMinKmPerDay']} km per calendar day. Trips under {RULES['transferMaxKm']} km are flat city/airport transfers."),
     ("Is self-drive available outside Chandigarh?", f"Self-drive cars are picked up and returned in Chandigarh only, with optional doorstep delivery inside the city. Once you have the car you can drive to Punjab, Haryana or Himachal – just tell us your plan."),
@@ -1452,8 +1454,8 @@ def version_static_pages():
 
 def build_assets():
     ads = {k: SITE["google_ads_id"] + "/" + v for k, v in SITE.get("ads_conversions", {}).items() if v and SITE.get("google_ads_id")}
-    data = {"site": {"whatsapp": SITE["whatsapp"], "phone": SITE["phone"], "api": SITE["api_url"], "ola": SITE.get("ola_maps_key", ""), "ads": ads},
-            "rules": RULES, "cab": CAB_CARS, "self": SELF_CARS + SELF_BIKES}
+    data = {"site": {"whatsapp": SITE["whatsapp"], "phone": SITE["phone"], "api": SITE["api_url"], "ola": SITE.get("ola_maps_key", ""), "ads": ads, "lead": LEAD},
+            "rules": RULES, "cab": CAB_CARS, "self": SELF_CARS + SELF_BIKES, "places": PLACES}
     with open(os.path.join(ROOT, "assets", "js", "rates.js"), "w", encoding="utf-8") as f:
         f.write("/* GENERATED by tools/build.py – edit prices there, not here. */\nwindow.BRO = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
     prio = {"": "1.0", "self-drive-car-rental-chandigarh/": "0.9", "car-rental-with-driver/": "0.9", "rates/": "0.8"}
@@ -1472,7 +1474,7 @@ def build_backend():
     """backend/Code.gs = shared fare engine + API + default fleet. Paste this single file into Apps Script."""
     fare = open(os.path.join(ROOT, "assets", "js", "fare.js"), encoding="utf-8").read()
     server = open(os.path.join(ROOT, "backend", "server.js"), encoding="utf-8").read()
-    defaults = dict(DEFAULTS, phone=SITE["phone_display"], siteUrl=SITE["base_url"], instagram=SITE["instagram"], facebook=SITE["facebook"], bookingsEmail=SITE["bookings_email"])
+    defaults = dict(DEFAULTS, phone=SITE["phone_display"], siteUrl=SITE["base_url"], instagram=SITE["instagram"], facebook=SITE["facebook"], bookingsEmail=SITE["bookings_email"], leadHours=LEAD["online"])
     out = ("/* GENERATED by tools/build.py – edit backend/server.js or assets/js/fare.js, then rebuild. */\n\n"
            + server + "\n\n/* ---------- Shared fare engine (assets/js/fare.js) ---------- */\n" + fare
            + "\n/* ---------- Default fleet & rules (seeded on first run) ---------- */\nvar DEFAULTS = "

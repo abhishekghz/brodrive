@@ -606,3 +606,11 @@ a.tile:hover .t-art{transform:translateX(-10px)}
 .np-x{position:absolute;top:8px;right:10px;width:36px;height:36px;border:0;background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;border-radius:50%}
 .np-x:hover{background:var(--paper)}
 @media (prefers-reduced-motion:reduce){.notice-pop,.np-card{transition:none}}
+
+/* Booking: "Book for later / Need it sooner" switch and place search */
+.seg.lead-seg{border-radius:18px}.seg label{flex:1}
+.lead-seg span{border-radius:14px;padding:8px 6px;line-height:1.25}
+.lead-seg small{display:block;font-size:.74rem;font-weight:500;opacity:.9}
+.lead-note{margin:8px 2px 0;font-size:.86rem;line-height:1.4;color:var(--muted)}
+.lead-note.bad{color:var(--err);font-weight:600}
+.sugg li.sugg-msg{cursor:default}.sugg li.sugg-msg:hover{background:none}

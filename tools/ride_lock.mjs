@@ -79,7 +79,7 @@ fs.writeFileSync(path.join(OUT, 'index.html'), tpl.slice(0, bodyStart) + `
 <script src="lock.js"></script>
 <script>
 (function () {
-  var NAMES = { rider: 'BroDrive-rider-test.apk', captain: 'BroDrive-captain-test.apk' };
+  var NAMES = { rider: 'BroDrive-rider-1.0.1.apk', captain: 'BroDrive-captain-1.0.1.apk' };
   BroLock.unlock('BroDrive test apps').then(function (key) {
     return BroLock.fetch(key, 'landing.enc').then(function (html) {
       document.body.innerHTML = new TextDecoder().decode(html);

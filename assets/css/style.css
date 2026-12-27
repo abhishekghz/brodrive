@@ -614,3 +614,9 @@ a.tile:hover .t-art{transform:translateX(-10px)}
 .lead-note{margin:8px 2px 0;font-size:.86rem;line-height:1.4;color:var(--muted)}
 .lead-note.bad{color:var(--err);font-weight:600}
 .sugg li.sugg-msg{cursor:default}.sugg li.sugg-msg:hover{background:none}
+/* legal pages */
+.prose h3{margin-top:1.1em;font-size:1.05rem}
+.card-lite{background:#F1F8F7;border:1px solid #D5E8E5;border-radius:16px;padding:14px 18px;margin:1.4em 0}
+.card-lite p{margin:0}
+.legal-list{list-style:none;padding:0}
+.legal-list li{padding:12px 0;border-bottom:1px solid #E3EEEC}

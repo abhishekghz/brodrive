@@ -68,6 +68,8 @@ function doPost(e) {
     if (a === 'controlAccess') return json_(controlAccess_(b));
     if (a === 'ownerCode') return json_(ownerCode_());
     if (a === 'ownerVerify') return json_(ownerVerify_(b));
+    if (a === 'appCode') return json_(appCode_(b));
+    if (a === 'appVerify') return json_(appVerify_(b));
     if (a === 'catalog') return json_(catalog_());
     var fn = ADMIN[a];
     if (!fn) throw new Error('Unknown action');
@@ -1008,6 +1010,76 @@ function ownerVerify_(b) {
     cache.remove('oc:code');
   } finally { lock.releaseLock(); }
   return { ok: true, token: ownerToken_() };
+}
+/* ---------- BroDrive Rider & Captain apps: sign-in with a 6-digit code sent by email ----------
+   Free replacement for SMS codes (Firebase SMS needs the paid Blaze plan). The code goes to the address the
+   person typed; on a correct code this returns a Firebase custom token for that person's account (the same
+   account they get with Google sign-in on that email, so both ways open the same profile).
+   Gmail sends at most 100 emails a day from a free account, so codes are capped at 80 a day here. */
+var APP_CODE_TTL = 600, APP_CODE_TRIES = 5, APP_CODE_DAY = 80, APP_CODE_PER_EMAIL = 5;
+function appEmail_(e) {
+  var x = String(e || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(x) || x.length > 120) throw new Error('Enter a valid email address.');
+  return x;
+}
+function appCode_(b) {
+  var email = appEmail_(b.email);
+  firebaseSa_();
+  var cache = CacheService.getScriptCache(), day = 'ac:day:' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd');
+  var all = Number(cache.get(day) || 0), mine = Number(cache.get('ac:n:' + email) || 0);
+  if (all >= APP_CODE_DAY || MailApp.getRemainingDailyQuota() < 10) throw new Error('Email codes are busy right now. Please continue with Google.');
+  if (mine >= APP_CODE_PER_EMAIL) throw new Error('Too many codes for this email. Wait an hour, or continue with Google.');
+  var hex = Utilities.getUuid().replace(/-/g, ''), code = ('000000' + (parseInt(hex.slice(0, 12), 16) % 1000000)).slice(-6);
+  cache.put(day, String(all + 1), 21600);
+  cache.put('ac:n:' + email, String(mine + 1), 3600);
+  cache.put('ac:c:' + email, JSON.stringify({ h: sha256_(email + ':' + code), tries: 0 }), APP_CODE_TTL);
+  MailApp.sendEmail({
+    to: email, name: 'BroDrive', subject: code + ' is your BroDrive sign-in code',
+    htmlBody: wrap_('Your sign-in code',
+      '<p style="font-size:32px;letter-spacing:6px;font-weight:800;margin:8px 0">' + code + '</p>' +
+      '<p>Enter it in the BroDrive app within 10 minutes.</p>' +
+      '<p style="color:#5B6B69;font-size:13px">If you didn’t ask for this, ignore this email. Nobody can sign in without the code. Never share it, not even with BroDrive staff.</p>')
+  });
+  return { ok: true, to: maskEmail_(email) };
+}
+function appVerify_(b) {
+  var email = appEmail_(b.email), code = String(b.code || '').replace(/\D/g, '');
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var cache = CacheService.getScriptCache(), raw = cache.get('ac:c:' + email);
+    if (!raw) throw new Error('That code has expired. Send a new one.');
+    var st = JSON.parse(raw);
+    if (code.length !== 6 || sha256_(email + ':' + code) !== st.h) {
+      st.tries++;
+      if (st.tries >= APP_CODE_TRIES) { cache.remove('ac:c:' + email); throw new Error('Too many wrong tries. Send a new code.'); }
+      cache.put('ac:c:' + email, JSON.stringify(st), APP_CODE_TTL);
+      throw new Error('That code is wrong. Check the email and try again.');
+    }
+    cache.remove('ac:c:' + email);
+  } finally { lock.releaseLock(); }
+  var sa = firebaseSa_(), now = Math.floor(Date.now() / 1000);
+  return { ok: true, token: jwt_(sa, {
+    iss: sa.client_email, sub: sa.client_email, iat: now, exp: now + 3600, uid: appUid_(sa, email), claims: { em: email },
+    aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit'
+  }) };
+}
+/* The Firebase account already using this email (e.g. from Google sign-in), or a new id made from the email. */
+function appUid_(sa, email) {
+  try {
+    var now = Math.floor(Date.now() / 1000);
+    var t = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: jwt_(sa, { iss: sa.client_email, scope: 'https://www.googleapis.com/auth/identitytoolkit', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })
+    } });
+    var tok = JSON.parse(t.getContentText() || '{}').access_token;
+    if (tok) {
+      var r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + sa.project_id + '/accounts:lookup', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify({ email: [email] }) });
+      var u = (JSON.parse(r.getContentText() || '{}').users || [])[0];
+      if (u && u.localId) return u.localId;
+    }
+  } catch (e) { console.error('appUid lookup', e); }
+  return 'em' + sha256_('uid:' + email).slice(0, 26);
 }
 function firebaseSa_() {
   var raw = prop_('FIREBASE_SA');

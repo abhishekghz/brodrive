@@ -351,7 +351,7 @@ def footer(p):
       {"".join(f'<li><a href="{p}{x["slug"]}/">{x["short"]}</a></li>' for x in SERVICES)}
       <li><a href="{p}rates/">Rate card</a></li>
       <li><a href="{p}partner/">Attach your car with us</a></li>
-      <li><a href="{p}terms/">Policies &amp; terms</a></li></ul></div>
+      <li><a href="{p}terms/">Policies &amp; terms</a></li><li><a href="{p}legal/privacy/">Privacy</a></li><li><a href="{p}legal/">App policies</a></li></ul></div>
     <div><h4>Areas we serve</h4><ul>{cities}</ul></div>
     <div><h4>Popular routes</h4><ul>{routes}</ul></div>
     <div><h4>Book a ride</h4><ul>{"".join(contact)}</ul></div>
@@ -1427,6 +1427,32 @@ def build_terms():
          "BroDrive cab and self-drive rental policies: km limits, driver allowance, deposit, fuel, late return and cancellation terms.",
          body, [crumbs_schema([("Home", ""), ("Policies & terms", "terms/")])])
 
+def build_legal():
+    """brodrive.in/legal/: policies for the Rider and Captain apps (text in tools/legal.py)."""
+    import legal
+    for slug, title, desc, html in legal.PAGES:
+        def body(p, title=title, html=html):
+            return hero_small(p, ["Legal", title], e(title), f"Last updated {legal.UPDATED}", badges=["Rider &amp; Captain apps", "Data never sold", "Grievance reply in 48 h"]) + f'''
+<section><div class="container prose">{html()}
+<p class="small muted" style="margin-top:2em"><a href="../">All policies</a></p></div></section>'''
+        page(f"legal/{slug}/", f"{title} | BroDrive", desc, body, [crumbs_schema([("Home", ""), ("Legal", "legal/"), (title, f"legal/{slug}/")])])
+    def index(p):
+        items = "".join(f'<li><a href="{slug}/"><b>{e(t)}</b></a><br><span class="muted">{e(d)}</span></li>' for slug, t, d, _ in legal.PAGES)
+        return hero_small(p, ["Legal"], "Policies for the <em>BroDrive app</em>", "Privacy, terms, refunds and safety for riders and captains.", badges=["Rider &amp; Captain apps", "Data never sold", "Grievance reply in 48 h"]) + f'''
+<section><div class="container prose"><ul class="legal-list">{items}
+<li><a href="../terms/"><b>Cab and self-drive terms</b></a><br><span class="muted">Outstation cabs and self-drive rentals booked on the website.</span></li></ul>
+{legal.contact_block()}</div></section>'''
+    page("legal/", "Legal and policies | BroDrive", "BroDrive privacy policy, terms of use, captain terms, refund and cancellation policy, safety, community guidelines and grievance officer.",
+         index, [crumbs_schema([("Home", ""), ("Legal", "legal/")])])
+    # short links used by app stores and printed material
+    for short, target in (("privacy", "legal/privacy/"), ("refund", "legal/refund/"), ("delete-account", "legal/delete-account/")):
+        os.makedirs(os.path.join(ROOT, short), exist_ok=True)
+        url = f"{SITE['base_url']}/{target}"
+        open(os.path.join(ROOT, short, "index.html"), "w", encoding="utf-8").write(
+            f'<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><title>BroDrive</title><link rel="canonical" href="{url}">'
+            f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={url}"></head>'
+            f'<body><a href="{url}">{url}</a></body></html>\n')
+
 def build_404():
     doc_body = lambda p: f'''<section class="hero">{HERO_MAP}<div class="container"><h1>Wrong turn, <em>bro</em>.</h1><p class="lead">This page doesn't exist. Let's get you back on the road.</p><div class="hero-cta"><a class="btn btn-primary" href="{SITE["base_url"]}/">Go home</a><a class="btn btn-ghost" href="{SITE["base_url"]}/rates/">See rates</a></div></div></section>'''
     page("404/", "Page not found | BroDrive", "Page not found.", doc_body)
@@ -1441,7 +1467,7 @@ def build_404():
 def version_static_pages():
     """Hand-written pages (admin, partner, tracking): drop Google Fonts, add the same ?v= to their CSS/JS."""
     ver = VER or _version()
-    for rel in ("admin/index.html", "partner/index.html", "track/index.html", "drive/index.html"):
+    for rel in ("admin/index.html", "partner/index.html", "track/index.html", "drive/index.html", "trip/index.html"):
         fp = os.path.join(ROOT, rel)
         s = open(fp, encoding="utf-8").read()
         s = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com"><link rel="preconnect" href="https://fonts\.gstatic\.com" crossorigin>\n?', "", s)
@@ -1487,5 +1513,5 @@ if __name__ == "__main__":
     for c in CITIES: build_city(c)
     for r in ROUTES: build_route(r)
     for sv in SERVICES: build_service(sv)
-    build_terms(); build_404(); build_assets(); build_backend(); version_static_pages()
+    build_terms(); build_legal(); build_404(); build_assets(); build_backend(); version_static_pages()
     print(f"Built {len(PAGES)} pages + 404.html, sitemap.xml, robots.txt, assets/js/rates.js")

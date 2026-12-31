@@ -40,3 +40,4 @@ https://brodrive.in/legal/delete-account/
 https://brodrive.in/legal/grievance/
 https://brodrive.in/legal/
 https://brodrive.in/partner/
+https://brodrive.in/app/

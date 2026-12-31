@@ -620,3 +620,7 @@ a.tile:hover .t-art{transform:translateX(-10px)}
 .card-lite p{margin:0}
 .legal-list{list-style:none;padding:0}
 .legal-list li{padding:12px 0;border-bottom:1px solid #E3EEEC}
+/* City Ride now opens the app page instead of a disabled "coming soon" button */
+.book-opts a.soon{cursor:pointer;text-decoration:none;display:inline-block;text-align:center;border:1px dashed var(--line,#D9E4E1);border-radius:10px}
+.book-opts a.soon small{color:var(--teal,#0F766E)}
+.t-city .soon-tag{background:var(--teal,#0F766E)}

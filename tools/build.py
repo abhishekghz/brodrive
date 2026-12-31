@@ -256,15 +256,15 @@ def routes_ticker():
 def app_band(p):
     return f'''<section class="app-band"><div class="container app-grid">
   <div class="app-copy">
-    <span class="kicker">Coming soon on Android &amp; iPhone</span>
+    <span class="kicker">Now on Android · iPhone in the browser</span>
     <h2>The BroDrive app: ride the tricity in a tap</h2>
-    <p>Bike, auto, e-rickshaw and cabs across Chandigarh, Mohali and Panchkula. See the fare before you book, watch your captain arrive live, and share every trip with family.</p>
+    <p>Bike, auto, e-rickshaw and cabs across Chandigarh, Mohali, Panchkula and Zirakpur. See the fare before you book, share an auto and split the fare, and let family follow every trip live.</p>
     <ul class="app-points">
-      <li><b>Fair, upfront fares</b><span>Within government limits. Name your own price if you like.</span></li>
-      <li><b>Ride PIN &amp; live SOS</b><span>Your trip starts only with your PIN. One long-press reaches our safety team.</span></li>
-      <li><b>Captains keep 80%+</b><span>Drive your own bike, auto or cab and get paid every week.</span></li>
+      <li><b>Fair, upfront fares</b><span>Set by time of day, always within official limits. Share an auto and pay about 40% less.</span></li>
+      <li><b>Ride PIN &amp; live SOS</b><span>Your trip starts only with your PIN. Hold SOS to alert our team and call 112.</span></li>
+      <li><b>Captains keep 100%</b><span>0% commission for founding captains. Riders pay you directly in cash or UPI.</span></li>
     </ul>
-    <div class="app-cta"><a class="btn btn-primary" href="{wa("Hi BroDrive! Please tell me when the app launches.")}" rel="noopener">{ICONS["wa"]}Notify me at launch</a><a class="btn btn-ghost" href="{p}drive/">Drive with BroDrive</a></div>
+    <div class="app-cta"><a class="btn btn-primary" href="{p}app/">Download the app</a><a class="btn btn-ghost" href="{p}app/#captain">Drive with BroDrive</a></div>
   </div>
   <div class="phones" aria-hidden="true">
     <div class="phone p1"><img src="{p}assets/img/app/rider.webp" alt="" width="390" height="844" loading="lazy"></div>
@@ -349,6 +349,7 @@ def footer(p):
       <li><a href="{p}car-rental-with-driver/#oneway">One way cabs</a></li>
       <li><a href="{p}car-rental-with-driver/#local">Local hourly taxi</a></li>
       {"".join(f'<li><a href="{p}{x["slug"]}/">{x["short"]}</a></li>' for x in SERVICES)}
+      <li><a href="{p}app/">Get the BroDrive app</a></li>
       <li><a href="{p}rates/">Rate card</a></li>
       <li><a href="{p}partner/">Attach your car with us</a></li>
       <li><a href="{p}terms/">Policies &amp; terms</a></li><li><a href="{p}legal/privacy/">Privacy</a></li><li><a href="{p}legal/">App policies</a></li></ul></div>
@@ -478,7 +479,7 @@ def booking(tab="city", from_city="Chandigarh", dest=None, cab_car="sedan", self
         html = re.sub(r'\n  <form class="book-pane" data-pane="city".*?</form>', '', html, count=1, flags=re.S)
     return html
 
-SOON_BTN = '<button type="button" class="soon" disabled title="City rides inside the tricity are coming soon">City Ride<small>Coming soon</small></button>'
+SOON_BTN = '<a class="soon" href="/app/" title="City rides inside the tricity are booked in the BroDrive app">City Ride<small>In the app</small></a>'
 _UID = 0
 
 def cab_cards(p, dest=None):
@@ -1039,7 +1040,7 @@ def trip_bento(p):
     city_ok = SITE["city_ride"]
     city = (f'<a class="tile t-city" href="{p}local-taxi-chandigarh/"><span class="t-k">Inside the tricity</span><h3>City Ride</h3><p>Point-to-point across Chandigarh, Mohali, Panchkula &amp; Zirakpur.</p><span class="t-go">From {inr(min(c["cityMin"] for c in CAB_CARS if c.get("cityKm")))} →</span></a>'
             if city_ok else
-            f'<a class="tile t-city is-soon" href="{p}local-taxi-chandigarh/"><span class="soon-tag">Coming soon</span><h3>City Ride</h3><p>Point-to-point across the tricity, with our own Android &amp; iPhone apps.</p><span class="t-go">See what\'s coming →</span></a>')
+            f'<a class="tile t-city is-soon" href="{p}app/"><span class="soon-tag">In the app</span><h3>City Ride</h3><p>Bike, auto, e-rickshaw and cabs across the tricity, booked in the BroDrive app.</p><span class="t-go">Get the app →</span></a>')
     return f'''<div class="bento">
   <a class="tile t-out" href="{p}car-rental-with-driver/">
     <span class="t-k">Cab with driver</span><h3>Outstation cabs</h3>
@@ -1128,7 +1129,7 @@ def build_home():
 {trust_strip()}
 
 <section><div class="container">
-  <div class="sec-head"><span class="kicker">Every kind of trip</span><h2>Across town, out of town, or behind the wheel</h2><p>{"Book a city ride inside the tricity," if SITE["city_ride"] else "City rides inside the tricity are coming soon. Today, book"} a chauffeur-driven cab anywhere in Punjab, Haryana &amp; Himachal, or drive yourself from Chandigarh.</p></div>
+  <div class="sec-head"><span class="kicker">Every kind of trip</span><h2>Across town, out of town, or behind the wheel</h2><p>{"Book a city ride inside the tricity," if SITE["city_ride"] else "City rides inside the tricity are in the <a href=\"/app/\">BroDrive app</a>. On the web, book"} a chauffeur-driven cab anywhere in Punjab, Haryana &amp; Himachal, or drive yourself from Chandigarh.</p></div>
   {trip_bento(p)}
 </div></section>
 
@@ -1376,7 +1377,7 @@ def build_service(sv):
         else:
             cards = cab_cards(p).replace('<div class="fleet">', '<div class="fleet">', 1)
         others = "".join(f'<li><a href="{p}{x["slug"]}/">{x["short"]}</a></li>' for x in SERVICES if x is not sv)
-        lead = "City rides inside the tricity are <b>coming soon</b>. Till then, book a one-way or round-trip outstation cab below, or a car with driver by the hour." if c == "city" and not SITE["city_ride"] else sv["lead"]
+        lead = "City rides inside the tricity are booked in the <a href=\"/app/\"><b>BroDrive app</b></a>: bike, auto, e-rickshaw or cab, with shared autos and live tracking. Book a one-way or round-trip outstation cab below, or a car with driver by the hour." if c == "city" and not SITE["city_ride"] else sv["lead"]
         return hero_small(p, [re.sub("<[^>]+>", "", sv["h1"]).replace("&amp;", "&")], sv["h1"], lead,
                           (lambda h: h.replace('name="safeher">', 'name="safeher" checked>').replace("sh-fam is-hidden", "sh-fam") if sv.get("safeher") else h)(booking(tab=sv["tab"], dest=sv.get("dest"), cab_car=sv.get("cab_car", "sedan"), self_car=sv.get("self_car", "sedan"))),
                           badges=["Price shown before you book", "12-hr & daily plans", "Pickup in Chandigarh", "24×7 support"] if c == "bike" else
@@ -1389,7 +1390,7 @@ def build_service(sv):
 </div></section>
 {safeher_band(p, False) if sv.get("safeher") else ""}
 {self_ready(p) if c in ("self", "bike") else ""}
-<section><div class="container"><div class="sec-head"><h2>Prices</h2>{'<p class="soon-note"><b>City rides are coming soon.</b> These are the planned fares. Till then, book an outstation cab or a car with driver by the hour from the form above, or call us.</p>' if c == "city" and not SITE["city_ride"] else ""}</div>{cards}</div></section>
+<section><div class="container"><div class="sec-head"><h2>Prices</h2>{'<p class="soon-note"><b>City rides are booked in the <a href="/app/">BroDrive app</a>.</b> Fares in the app change with the time of day. Book an outstation cab or a car with driver by the hour from the form above, or call us.</p>' if c == "city" and not SITE["city_ride"] else ""}</div>{cards}</div></section>
 {"" if sv.get("trips") is False else f'<section class="bg-white"><div class="container"><div class="sec-head"><h2>Popular trips from Chandigarh</h2></div>{routes_grid(p, ["Shimla", "Kasauli", "Manali", "Delhi", "Amritsar", "Haridwar"])}</div></section>'}
 <section><div class="container"><div class="sec-head"><h2>FAQs</h2></div>{faq_html(sv["faqs"])}
   <h3 style="margin-top:36px">More from BroDrive</h3><ul class="pill-list">{others}</ul></div></section>
@@ -1485,9 +1486,9 @@ def build_assets():
     with open(os.path.join(ROOT, "assets", "js", "rates.js"), "w", encoding="utf-8") as f:
         f.write("/* GENERATED by tools/build.py – edit prices there, not here. */\nwindow.BRO = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
     prio = {"": "1.0", "self-drive-car-rental-chandigarh/": "0.9", "car-rental-with-driver/": "0.9", "rates/": "0.8"}
-    urls = "".join(f"<url><loc>{SITE['base_url']}/{u}</loc><lastmod>{TODAY}</lastmod><priority>{prio.get(u, '0.7')}</priority></url>\n" for u in PAGES + ["partner/"])
+    urls = "".join(f"<url><loc>{SITE['base_url']}/{u}</loc><lastmod>{TODAY}</lastmod><priority>{prio.get(u, '0.7')}</priority></url>\n" for u in PAGES + ["partner/", "app/"])
     with open(os.path.join(ROOT, "sitemap.txt"), "w", encoding="utf-8") as f:  # plain-text sitemap, also accepted by Google
-        f.write("".join(f"{SITE['base_url']}/{u}\n" for u in PAGES + ["partner/"]))
+        f.write("".join(f"{SITE['base_url']}/{u}\n" for u in PAGES + ["partner/", "app/"]))
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
     if SITE.get("indexnow_key"):
